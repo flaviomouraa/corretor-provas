@@ -1,7 +1,7 @@
 # Planos e assinatura pela Kiwify (desde a 1.6)
 
 ## Regras do produto (decididas pelo professor em 03/12/2026)
-- **Grátis:** 1 gabarito por vez (exemplos não contam) e 30 correções por mês (renova no dia 1º); dados só no aparelho (sem sincronizar).
+- **Grátis:** 1 gabarito por vez, com até 10 questões (exemplos não contam nem têm limite), e 30 correções por mês (renova no dia 1º); em Resultados só Resumo e Alunos (Questões, Gráficos e planilha são Pro: `SECOES_PRO`, `gabLiberado(g)`, `assinarModal("questoes"|"resultados")`); dados só no aparelho (sem sincronizar).
 - **Pro:** ilimitado + sincronização + backup na nuvem. Vem de: assinatura na **Kiwify**, **cortesia** dada pelo administrador, ou ser **administrador** (conta `flavio.moura`).
 - **Atraso:** o Pro continua por **5 dias** depois que a Kiwify avisa o atraso. Cancelada: vale até o fim do período pago. Reembolso/chargeback: corta na hora.
 - Ao perder o Pro **nada é apagado**: os dados continuam no aparelho, a cópia do servidor continua legível (só não aceita gravações novas) e tudo volta ao renovar.

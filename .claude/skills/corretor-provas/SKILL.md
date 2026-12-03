@@ -28,7 +28,7 @@ O mesmo `index.html` roda em três lugares, e o código detecta onde está:
 - **PWA** (navegador / tela inicial): sem `window.claude`. Dados em `localStorage` + IndexedDB; `navigator.storage.persist()`.
 - **APK Android**: existe `window.AndroidBridge` (salvar arquivos em Downloads). Carregado de `https://appassets.androidplatform.net/` para ter contexto seguro (Web Crypto exige).
 
-**Planos (desde a 1.6):** grátis com limite (1 gabarito, 30 correções/mês, só no aparelho) e Pro (assinatura na Kiwify, cortesia ou administrador), decididos pelo servidor; detalhes e configuração em `references/assinaturas.md`.
+**Planos (desde a 1.6):** grátis com limite (1 gabarito de até 10 questões, 30 correções/mês, só no aparelho; em Resultados só Resumo e Alunos, desde a 1.7.1) e Pro (assinatura na Kiwify, cortesia ou administrador), decididos pelo servidor; detalhes e configuração em `references/assinaturas.md`.
 
 **Sincronização entre aparelhos** (PWA e APK, fora do Claude): ligada quando `SUPA.url` e `SUPA.key` estão preenchidos em `index.html`. Usa o Supabase do professor só como depósito de dados já cifrados; detalhes em `references/sincronizacao.md`.
 

@@ -86,6 +86,26 @@ async function enviarAviso(corpo, token = M.kiwifyEnv.KIWIFY_TOKEN) {
   await P.p.evaluate(async () => { S.data.gabaritos.unshift(stamp({ id: "gb1", code: 300, name: "Minha prova", nQ: 10, nAlt: 4, points: 10, key: Array(10).fill(0), created: Date.now() })); await persist(); go("gabaritos"); });
   await P.p.click("#new-gab");
   check(await modalAberto(P.p, "1 gabarito por vez"), "grátis: segundo gabarito pede o plano Pro (exemplos não contam)");
+  // 1.7.1: gabarito de até 10 questões e Resultados só com Resumo e Alunos
+  await P.p.evaluate(() => { S.edit = { id: null, name: "Grande", subject: "", nQ: 10, nAlt: 5, points: 10, layout: "colunas", key: Array(10).fill(0) }; render(); });
+  check(await P.p.evaluate(() => +document.querySelector("#ed-nq").max === 10), "grátis: o cadastro aceita no máximo 10 questões");
+  await P.p.fill("#ed-nq", "20"); await P.p.dispatchEvent("#ed-nq", "change"); await P.p.waitForTimeout(150);
+  check(await modalAberto(P.p, "até 10 questões"), "grátis: pedir mais de 10 questões abre o plano Pro");
+  check(await P.p.evaluate(() => S.edit.nQ === 10), "grátis: o gabarito fica com 10 questões");
+  await P.p.evaluate(async () => { S.edit = null; S.data.gabaritos.push(stamp({ id: "gb20", code: 301, name: "Antiga do Pro", nQ: 20, nAlt: 5, points: 10, key: Array(20).fill(1), created: 1 })); await persist(); go("gabaritos"); });
+  await P.p.click('[data-act=scan][data-id="gb20"]');
+  check(await modalAberto(P.p, "até 10 questões"), "grátis: gabarito de 20 questões (feito no Pro) não corrige provas");
+  await P.p.evaluate(async () => { S.data.gabaritos = S.data.gabaritos.filter((g) => g.id !== "gb20"); S.data.results.push(stamp({ id: "rq", gabId: "gb1", student: "Teste", answers: Array(10).fill(0), correct: 10, score: 10, created: Date.now() - 40 * 86400000 })); await persist(); S.resGab = "gb1"; S.resSec = "graficos"; go("resultados"); });
+  check(await P.p.evaluate(() => S.resSec === "resumo"), "grátis: Resultados abrem no Resumo");
+  await P.p.click("[data-sec=alunos]");
+  check(await P.p.evaluate(() => S.resSec === "alunos" && document.querySelector("#modal").hidden), "grátis: a parte Alunos está liberada");
+  await P.p.click("[data-sec=graficos]");
+  check(await modalAberto(P.p, "Resumo e os Alunos"), "grátis: Gráficos pedem o plano Pro");
+  await P.p.click("[data-sec=questoes]");
+  check(await modalAberto(P.p, "Resumo e os Alunos"), "grátis: Questões pedem o plano Pro");
+  await P.p.click("#rs-csv");
+  check(await modalAberto(P.p, "planilha"), "grátis: planilha pede o plano Pro");
+  await P.p.evaluate(async () => { S.data.results = S.data.results.filter((r) => r.id !== "rq"); await persist(); });
   await P.p.evaluate(async () => { for (let i = 0; i < 30; i++) S.data.results.push(stamp({ id: "r" + i, gabId: "gb1", student: "Aluno " + i, turma: "7A", answers: Array(10).fill(0), correct: 10, score: 10, created: Date.now() })); await persist(); go("corrigir"); });
   await P.p.click("#sc-cam");
   check(await modalAberto(P.p, "30 correções por mês"), "grátis: depois de 30 correções no mês, fotografar pede o plano Pro");
@@ -112,6 +132,8 @@ async function enviarAviso(corpo, token = M.kiwifyEnv.KIWIFY_TOKEN) {
   check(e.pro && e.on && /Pro/.test(e.who) && M.tables.cofres.length === 2, "com e-mail e pedido certos vira Pro, começa a sincronizar e os dados sobem para o servidor");
   await P.p.evaluate(() => go("corrigir")); await P.p.click("#sc-cam");
   check(await P.p.evaluate(() => document.querySelector("#modal").hidden), "no Pro, o limite de correções some");
+  await P.p.evaluate(() => { S.resGab = "gb1"; go("resultados"); }); await P.p.click("[data-sec=graficos]");
+  check(await P.p.evaluate(() => S.resSec === "graficos" && document.querySelector("#modal").hidden && !!document.querySelector(".chart svg")), "no Pro, os Gráficos abrem");
 
   // ---- 5. atraso: continua Pro por 5 dias, com aviso ----
   await enviarAviso(aviso("subscription_late", { email: "bia@escola.com", sub: "sub-9001", statusSub: "unpaid", orderStatus: "" }));

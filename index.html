@@ -528,7 +528,7 @@ async function vaultBlob(id) { // a versão mais recente entre nuvem e aparelho
    professor: o servidor nunca vê a senha real nem a chave do cofre.
    ============================================================ */
 const SUPA = { url: "https://imkikvxszvxucdowyvyl.supabase.co", key: "sb_publishable_QvhyTYiDhp2ZuEsQ8n2ECg_SOnV1c_E" }; // projeto Supabase do professor (chave pública: a proteção vem das regras por linha)
-const APP_VERSAO = "1.7";
+const APP_VERSAO = "1.7.1";
 const TERMOS_VERSAO = "2026-12-03";
 const sync = { on: false, token: null, exp: 0, uid: null, email: null, authPw: null, remoteT: 0, dirty: false, last: 0, err: "", pendingImgs: new Set() };
 const syncEnabled = () => !IN_CLAUDE && !!SUPA.url && !!SUPA.key;
@@ -724,7 +724,7 @@ function syncText() {
    Quem decide é o servidor (função meu_plano); o app guarda a última resposta
    e aceita usá-la sem internet por até PLANO_OFFLINE_DIAS.
    ============================================================ */
-const LIMITE_GRATIS = { gabaritos: 1, provasMes: 30 };
+const LIMITE_GRATIS = { gabaritos: 1, questoes: 10, provasMes: 30 };
 const KIWIFY_LINKS = { mensal: "https://pay.kiwify.com.br/HEi4KZj", anual: "https://pay.kiwify.com.br/ByOMyJl" }; // checkout dos planos na Kiwify (produto "Corretor de Provas Pro")
 const PLANO_OFFLINE_DIAS = 7;
 let semPlanosNoServidor = false; // o SQL da 1.6 ainda não foi rodado: tudo segue liberado, como antes
@@ -753,6 +753,8 @@ const usoGabaritos = () => S.data.gabaritos.filter((g) => !g.example).length;
 function usoMes() { const d = new Date(), ini = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); return S.data.results.filter((r) => !r.example && (r.created || 0) >= ini).length; }
 const podeCriarGabarito = () => ehPro() || usoGabaritos() < LIMITE_GRATIS.gabaritos;
 const podeCorrigir = () => ehPro() || usoMes() < LIMITE_GRATIS.provasMes;
+const gabLiberado = (g) => !g || g.example || ehPro() || g.nQ <= LIMITE_GRATIS.questoes; // no grátis, gabaritos de até 10 questões
+const SECOES_PRO = ["questoes", "graficos"]; // em Resultados, o grátis vê só Resumo e Alunos
 const fimTolerancia = (a) => new Date(new Date(a.atrasada_desde || Date.now()).getTime() + 5 * 86400000);
 function atualizarCabecalho() {
   const u = S.data && S.data.user; if (!u) return;
@@ -770,10 +772,12 @@ function avisoPlano() {
 }
 function assinarModal(motivo) {
   const porque = motivo === "gabaritos" ? `No plano gratuito você pode ter ${LIMITE_GRATIS.gabaritos} gabarito por vez (os de exemplo não contam).`
-    : motivo === "provas" ? `No plano gratuito são ${LIMITE_GRATIS.provasMes} correções por mês. O limite renova no dia 1º.` : "";
+    : motivo === "provas" ? `No plano gratuito são ${LIMITE_GRATIS.provasMes} correções por mês. O limite renova no dia 1º.`
+    : motivo === "questoes" ? `No plano gratuito o gabarito pode ter até ${LIMITE_GRATIS.questoes} questões.`
+    : motivo === "resultados" ? "No plano gratuito os Resultados mostram o Resumo e os Alunos. A análise das questões, os gráficos e a planilha são do plano Pro." : "";
   const links = [["anual", "Anual: R$ 129,90 (sai R$ 10,83 por mês, 27% mais barato)"], ["mensal", "Mensal: R$ 14,90 por mês"]].filter(([k]) => KIWIFY_LINKS[k]);
   openModal(`<h2>Plano Pro</h2>${porque ? `<p>${porque}</p>` : ""}
-    <ul class="tips"><li>Gabaritos e correções <b>ilimitados</b></li><li>Sincronização entre celular, computador e iPhone</li><li>Backup automático na nuvem, sempre criptografado</li></ul>
+    <ul class="tips"><li>Gabaritos e correções <b>ilimitados</b>, com até 100 questões</li><li>Todos os gráficos, a análise de cada questão e a planilha das notas</li><li>Sincronização entre celular, computador e iPhone</li><li>Backup automático na nuvem, sempre criptografado</li></ul>
     ${links.length ? `<div class="stack">${links.map(([k, n], i) => `<a class="btn ${i ? "" : "primary"} big" href="${KIWIFY_LINKS[k]}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>` : `<p class="note">As assinaturas abrem em breve.</p>`}
     <p class="small muted">Pagamento pela Kiwify: cartão, Pix ou Pix Automático. Depois de pagar, volte aqui e toque em <b>Já assinei: ativar</b>, com o e-mail usado na compra e o número do pedido.</p>
     <div class="actions"><button class="btn" type="button" id="as-no">Agora não</button><button class="btn" type="button" id="as-ativar">Já assinei: ativar</button></div>`, (el) => {
@@ -818,7 +822,7 @@ function painelPlano() {
   else if (pro && a && a.status === "cancelada") texto = `Assinatura cancelada. O acesso continua até ${fmtDate(a.valido_ate)}.`;
   else if (pro && a) texto = `Assinatura${a.plano ? " " + esc(a.plano) : ""} em dia${a.valido_ate ? `, válida até ${fmtDate(a.valido_ate)}` : ""}.`;
   else if (pro) texto = "Plano Pro ativo.";
-  else texto = `Você usou <b>${usoGabaritos()} de ${LIMITE_GRATIS.gabaritos}</b> gabarito e <b>${usoMes()} de ${LIMITE_GRATIS.provasMes}</b> correções este mês. O Pro libera tudo, com sincronização e backup na nuvem.${!planoInfo() ? " (Conecte-se à internet para confirmar seu plano.)" : ""}`;
+  else texto = `Você usou <b>${usoGabaritos()} de ${LIMITE_GRATIS.gabaritos}</b> gabarito (até ${LIMITE_GRATIS.questoes} questões) e <b>${usoMes()} de ${LIMITE_GRATIS.provasMes}</b> correções este mês. O Pro libera tudo: mais questões, todos os gráficos, sincronização e backup na nuvem.${!planoInfo() ? " (Conecte-se à internet para confirmar seu plano.)" : ""}`;
   return `<div class="panel"><div class="spread"><h3>Seu plano</h3><span class="chip ${pro ? "ok" : "accent"}">${pro ? "Pro" : "Grátis"}</span></div>
     <p class="small">${texto}</p>
     ${pro ? "" : `<div class="row"><button class="btn primary" type="button" data-assinar>Conhecer o Pro</button><button class="btn" type="button" id="pl-ativar">Já assinei: ativar</button></div>`}</div>`;
@@ -1862,7 +1866,7 @@ function renderGabaritos(v) {
     ${aviso}
     ${hasEx ? `<div class="note spread"><span>Os itens marcados como <b>exemplo</b> servem para você conhecer o app.</span><button class="btn sm" type="button" id="del-ex">Apagar exemplos</button></div>` : ""}
     <div class="list">${gs.length ? gs.map(gabCard).join("") : `<div class="empty">Nenhum gabarito ainda. Toque em <b>Novo gabarito</b> para cadastrar as respostas certas da sua prova.</div>`}</div>`;
-  $("#new-gab").onclick = () => { if (!podeCriarGabarito()) return assinarModal("gabaritos"); const usadas = new Set(S.data.gabaritos.map((g) => g.cor)); S.edit = { id: null, name: "", subject: "", nQ: 20, nAlt: 5, points: 10, layout: "colunas", cor: Object.keys(NOTAS).find((c) => !usadas.has(c)) || "amarelo", key: Array(20).fill(null) }; render(); };
+  $("#new-gab").onclick = () => { if (!podeCriarGabarito()) return assinarModal("gabaritos"); const usadas = new Set(S.data.gabaritos.map((g) => g.cor)); const nQ = ehPro() ? 20 : LIMITE_GRATIS.questoes; S.edit = { id: null, name: "", subject: "", nQ, nAlt: 5, points: 10, layout: "colunas", cor: Object.keys(NOTAS).find((c) => !usadas.has(c)) || "amarelo", key: Array(nQ).fill(null) }; render(); };
   const dx = $("#del-ex");
   if (dx) dx.onclick = async () => {
     if (!(await confirmBox("Apagar exemplos?", "Os gabaritos e resultados de exemplo serão removidos. Seus dados não são afetados.", "Apagar exemplos"))) return;
@@ -1901,6 +1905,7 @@ function gabCard(g) {
     <div class="spread"><div class="stack tight"><h2>${esc(g.name)}</h2><p class="muted small">${esc(g.subject || "Sem descrição")}</p></div>
     <div class="row">${g.example ? `<span class="chip accent">exemplo</span>` : ""}<span class="chip mono">cód. ${g.code}</span></div></div>
     <div class="row small"><span class="chip">${g.nQ} questões</span><span class="chip">${LET[0]}–${LET[g.nAlt - 1]}</span><span class="chip">vale ${fmtNum(g.points)}</span><span class="chip">cartão: ${FORMATOS[formatoDe(g)].nome.toLowerCase()}</span><span class="chip">${rs.length} corrigida${rs.length === 1 ? "" : "s"}${avg !== null ? ` · média ${fmtNum(avg)}` : ""}</span></div>
+    ${gabLiberado(g) ? "" : `<div class="note warn spread"><span>Este gabarito tem ${g.nQ} questões. No plano gratuito, só gabaritos de até ${LIMITE_GRATIS.questoes} questões podem corrigir provas.</span><button class="btn sm" type="button" data-assinar>Ver planos</button></div>`}
     <div class="keystrip" aria-live="polite">${shown ? esc(keyStr) : "Respostas ocultas · " + "•".repeat(Math.min(g.nQ, 24))}</div>
     <div class="row">
       <button class="btn primary" type="button" data-act="scan" data-id="${g.id}">${ICON.cam}Corrigir</button>
@@ -1915,7 +1920,7 @@ async function gabAction(act, id) {
   const g = gabById(id);
   if (act === "reveal") { S.reveal[id] = !S.reveal[id]; return render(); }
   if (act === "edit") { S.edit = JSON.parse(JSON.stringify(g)); return render(); }
-  if (act === "scan") { S.scanGab = id; return go("corrigir"); }
+  if (act === "scan") { if (!gabLiberado(g)) return assinarModal("questoes"); S.scanGab = id; return go("corrigir"); }
   if (act === "sheet") return sheetModal(g);
   if (act === "cor") return corModal(g);
   if (act === "del") {
@@ -1957,7 +1962,7 @@ function renderEditor(v) {
       <label class="field">Nome da prova<input type="text" id="ed-name" value="${esc(e.name)}" placeholder="Ex.: Matemática 7º ano · Frações" required maxlength="70"></label>
       <label class="field">Descrição <span class="hint">opcional</span><input type="text" id="ed-sub" value="${esc(e.subject)}" placeholder="Ex.: 2º bimestre" maxlength="80"></label>
       <div class="grid2">
-        <label class="field">Questões<input type="number" id="ed-nq" min="1" max="100" value="${e.nQ}" ${locked ? "disabled" : ""}></label>
+        <label class="field">Questões${ehPro() || e.example ? "" : ` <span class="hint">até ${LIMITE_GRATIS.questoes} no grátis</span>`}<input type="number" id="ed-nq" min="1" max="${ehPro() || e.example ? 100 : LIMITE_GRATIS.questoes}" value="${e.nQ}" ${locked ? "disabled" : ""}></label>
         <label class="field">Alternativas<select id="ed-na" ${locked ? "disabled" : ""}><option value="4" ${e.nAlt === 4 ? "selected" : ""}>A–D</option><option value="5" ${e.nAlt === 5 ? "selected" : ""}>A–E</option></select></label>
         <label class="field">Valor da prova<input type="number" id="ed-pts" min="0.5" max="1000" step="0.5" value="${e.points}"></label>
       </div>
@@ -1994,7 +1999,8 @@ function renderEditor(v) {
   }));
   const resize = () => {
     sync();
-    const nQ = Math.max(1, Math.min(100, parseInt($("#ed-nq").value) || 1)), nAlt = parseInt($("#ed-na").value);
+    let nQ = Math.max(1, Math.min(100, parseInt($("#ed-nq").value) || 1)); const nAlt = parseInt($("#ed-na").value);
+    if (nQ > LIMITE_GRATIS.questoes && !gabLiberado({ nQ, example: e.example })) { nQ = LIMITE_GRATIS.questoes; setTimeout(() => assinarModal("questoes"), 50); }
     e.key = Array.from({ length: nQ }, (_, i) => (e.key[i] !== undefined && e.key[i] !== null && e.key[i] < nAlt ? e.key[i] : null));
     e.nQ = nQ; e.nAlt = nAlt;
     if (FORMATOS[e.layout] && FORMATOS[e.layout].max < nQ) { e.layout = "colunas"; toast(`“Uma coluna” vale até ${FORMATOS.vertical.max} questões. Voltei para Colunas.`); }
@@ -2020,6 +2026,7 @@ function renderEditor(v) {
     if (!e.name.trim()) return toast("Dê um nome para a prova.");
     const miss = e.key.findIndex((a) => a === null || a === undefined);
     if (miss >= 0) return toast(`Falta a resposta da questão ${miss + 1}.`);
+    if (!gabLiberado(e) && !e.id) return assinarModal("questoes");
     if (e.id) {
       const i = S.data.gabaritos.findIndex((x) => x.id === e.id);
       S.data.gabaritos[i] = stamp({ ...S.data.gabaritos[i], name: e.name.trim(), subject: e.subject.trim(), nQ: e.nQ, nAlt: e.nAlt, points: e.points, key: e.key.slice(), layout: e.layout || "colunas", cor: e.cor || undefined });
@@ -2210,6 +2217,7 @@ function renderReview(v) {
   };
   const save = async () => {
     if (!R.resultId && !podeCorrigir()) { assinarModal("provas"); return false; }
+    if (!R.resultId && !gabLiberado(g)) { assinarModal("questoes"); return false; }
     const gr = grade(g, R.answers);
     const name = R.student.trim() || `Aluno ${resultsOf(g.id).length + 1}`, turma = R.turma.trim();
     S.data.prefs = { ...(S.data.prefs || {}), lastTurma: turma };
@@ -2499,6 +2507,8 @@ function renderResults(v) {
   }
   if (!gs.find((g) => g.id === S.resGab)) S.resGab = gs[0].id;
   S.resSec = S.resSec || "resumo"; S.resChart = S.resChart || "alunos";
+  const pro = ehPro();
+  if (!pro && SECOES_PRO.includes(S.resSec)) S.resSec = "resumo";
   const g = gabById(S.resGab), all = resultsOf(g.id);
   const ts = [...new Set(all.map((r) => r.turma).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   if (S.resTurma && !ts.includes(S.resTurma)) S.resTurma = "";
@@ -2575,16 +2585,16 @@ function renderResults(v) {
         ${c.extra || ""}
         <div class="chart" id="ch-${S.resChart}" data-title="${esc(titulo)}">${c.html()}</div></div>`;
   }
-  v.innerHTML = `<div class="spread"><h1>Resultados</h1><button class="btn sm" type="button" id="rs-csv">Exportar planilha</button></div>
+  v.innerHTML = `<div class="spread"><h1>Resultados</h1><button class="btn sm" type="button" id="rs-csv">Exportar planilha${pro ? "" : ` <span class="chip accent" style="padding:0 6px;font-size:0.68rem">Pro</span>`}</button></div>
     <div class="stack tight"><span class="eyebrow">Escolha a prova</span><div class="provas" role="group" aria-label="Prova">${gs.map((x) => { const xs = resultsOf(x.id), m = xs.reduce((a, r) => a + r.score, 0) / xs.length;
       return `<button type="button" class="provacard${notaClasse(x)}" data-gab="${x.id}" aria-pressed="${x.id === g.id}"><b>${esc(x.name)}</b><span>${plural(xs.length, "corrigida", "corrigidas")} · média ${fmtNum(m)} de ${fmtNum(x.points)}</span><span>última em ${fmtShort(Math.max(...xs.map((r) => r.created || 0)))}</span></button>`; }).join("")}</div></div>
     ${ts.length ? `<div class="stack tight"><span class="eyebrow">Turma</span><div class="turmas" role="group" aria-label="Turma"><button type="button" data-turma="" aria-pressed="${!S.resTurma}">Todas</button>${ts.map((t) => `<button type="button" data-turma="${esc(t)}" aria-pressed="${t === S.resTurma}">${esc(t)}</button>`).join("")}</div></div>` : ""}
-    <div class="secoes" role="group" aria-label="O que ver">${[["resumo", "Resumo"], ["alunos", "Alunos"], ["questoes", "Questões"], ["graficos", "Gráficos"]].map(([id, n]) => `<button type="button" data-sec="${id}" aria-pressed="${sec === id}">${n}</button>`).join("")}</div>
+    <div class="secoes" role="group" aria-label="O que ver">${[["resumo", "Resumo"], ["alunos", "Alunos"], ["questoes", "Questões"], ["graficos", "Gráficos"]].map(([id, n]) => `<button type="button" data-sec="${id}" aria-pressed="${sec === id}">${n}${!pro && SECOES_PRO.includes(id) ? ` <span class="chip accent" style="padding:0 6px;font-size:0.68rem">Pro</span>` : ""}</button>`).join("")}</div>
     ${corpo}`;
   const keepScroll = (fn) => () => { const y = window.scrollY; fn(); render(); window.scrollTo(0, y); };
   v.querySelectorAll("[data-gab]").forEach((b) => (b.onclick = keepScroll(() => (S.resGab = b.dataset.gab))));
   v.querySelectorAll("[data-turma]").forEach((b) => (b.onclick = keepScroll(() => (S.resTurma = b.dataset.turma))));
-  v.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = keepScroll(() => (S.resSec = b.dataset.sec))));
+  v.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = !pro && SECOES_PRO.includes(b.dataset.sec) ? () => assinarModal("resultados") : keepScroll(() => (S.resSec = b.dataset.sec))));
   v.querySelectorAll("[data-ord]").forEach((b) => (b.onclick = keepScroll(() => (S.resOrd = b.dataset.ord))));
   v.querySelectorAll("[data-qord]").forEach((b) => (b.onclick = keepScroll(() => (S.resQOrd = b.dataset.qord))));
   v.querySelectorAll("[data-graf]").forEach((b) => (b.onclick = keepScroll(() => (S.resChart = b.dataset.graf))));
@@ -2598,6 +2608,7 @@ function renderResults(v) {
   const open = (id) => { const r = S.data.results.find((x) => x.id === id); S.review = { gabId: r.gabId, answers: r.answers.slice(), doubt: r.answers.map(() => false), rect: null, student: r.student, turma: r.turma || "", resultId: r.id, created: r.created, example: r.example }; go("corrigir"); };
   v.querySelectorAll(".aluno[data-id]").forEach((b) => (b.onclick = () => open(b.dataset.id)));
   $("#rs-csv").onclick = () => {
+    if (!pro) return assinarModal("resultados");
     const head = ["Aluno", "Turma", "Acertos", "Nota", "Situação", "Data", ...g.key.map((_, i) => `Q${i + 1}`)];
     const lines = [head, ...rs.map((r) => [r.student, r.turma || "", r.correct, fmtNum(r.score), r.score >= min ? "ok" : "abaixo da mínima", fmtDate(r.created), ...r.answers.map(letter)])];
     const csv = "﻿" + lines.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
@@ -2625,7 +2636,7 @@ const AJUDA = [
     <div class="caminho"><span>Gabaritos</span>›<span>Novo gabarito</span></div>
     <ol>
       <li>Escreva o <b>nome da prova</b> (por exemplo, “Matemática 7º A · Frações”).</li>
-      <li>Diga <b>quantas questões</b> a prova tem, se as alternativas vão de A a D ou de A a E, e quanto a prova vale.</li>
+      <li>Diga <b>quantas questões</b> a prova tem (no plano gratuito, até ${LIMITE_GRATIS.questoes}), se as alternativas vão de A a D ou de A a E, e quanto a prova vale.</li>
       <li>Escolha uma <b>cor</b>. Ela só serve para você achar o gabarito mais fácil na lista, como um bloco de notas colorido.</li>
       <li>Escolha o <b>formato do cartão</b>. Se tiver dúvida, deixe <b>Colunas</b>.</li>
       <li>Toque na <b>resposta certa de cada questão</b>. Se preferir, digite tudo de uma vez no campo de cima (ex.: ABDCE…) e toque em <b>Preencher</b>.</li>
@@ -2667,10 +2678,10 @@ const AJUDA = [
       <li>Toque no <b>cartão colorido da prova</b> que você quer ver. Se tiver mais de uma turma, toque no nome da turma.</li>
       <li><b>Resumo:</b> diz em palavras simples como a turma foi e quem precisa de atenção.</li>
       <li><b>Alunos:</b> a nota de cada um. Toque num aluno para ver o cartão lido.</li>
-      <li><b>Questões:</b> quanto a turma acertou em cada questão e qual resposta errada foi mais marcada.</li>
-      <li><b>Gráficos:</b> escolha o gráfico e toque em <b>Baixar gráfico</b> para guardar a imagem.</li>
+      <li><b>Questões</b> (plano Pro): quanto a turma acertou em cada questão e qual resposta errada foi mais marcada.</li>
+      <li><b>Gráficos</b> (plano Pro): escolha o gráfico e toque em <b>Baixar gráfico</b> para guardar a imagem.</li>
     </ol>
-    <p class="muted">O botão <b>Exportar planilha</b> gera um arquivo que abre no Excel.</p>`, ir: ["resultados", "Ir para Resultados"] },
+    <p class="muted">No plano Pro, o botão <b>Exportar planilha</b> gera um arquivo que abre no Excel.</p>`, ir: ["resultados", "Ir para Resultados"] },
   { t: "Usar no computador ou em outro celular", c: `
     <ol>
       <li>Abra o app no outro aparelho e entre com o <b>mesmo usuário e senha</b>.</li>
