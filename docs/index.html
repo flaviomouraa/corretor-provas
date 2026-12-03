@@ -105,6 +105,7 @@ main.gutter { padding-block: 20px 110px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
   border: 1.5px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 700; text-decoration: none; }
+:where(a.btn) { color: var(--ink); }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.danger { border-color: var(--bad); color: var(--bad); }
@@ -545,7 +546,7 @@ async function vaultBlob(id) { // a versão mais recente entre nuvem e aparelho
    professor: o servidor nunca vê a senha real nem a chave do cofre.
    ============================================================ */
 const SUPA = { url: "https://imkikvxszvxucdowyvyl.supabase.co", key: "sb_publishable_QvhyTYiDhp2ZuEsQ8n2ECg_SOnV1c_E" }; // projeto Supabase do professor (chave pública: a proteção vem das regras por linha)
-const APP_VERSAO = "1.7.1";
+const APP_VERSAO = "1.7.2";
 const TERMOS_VERSAO = "2026-12-03";
 const sync = { on: false, token: null, exp: 0, uid: null, email: null, authPw: null, remoteT: 0, dirty: false, last: 0, err: "", pendingImgs: new Set() };
 const syncEnabled = () => !IN_CLAUDE && !!SUPA.url && !!SUPA.key;
@@ -804,7 +805,7 @@ function assinarModal(motivo) {
 }
 function ativarModal() {
   openModal(`<h2>Ativar assinatura</h2>
-    <p class="small muted">Use o <b>e-mail da compra na Kiwify</b> e o <b>número do pedido</b>, que estão no e-mail de confirmação da compra. Isso só precisa ser feito uma vez.</p>
+    <p class="small muted">Use o <b>e-mail da compra na Kiwify</b> e o <b>número do pedido</b>, que estão no e-mail de confirmação da compra. Isso só precisa ser feito uma vez. Se a assinatura estava em outra conta (por exemplo, uma conta antiga cuja senha você perdeu), ela passa para esta.</p>
     <form class="stack" id="at-f">
       <label class="field">E-mail da compra<input type="text" id="at-email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
       <label class="field">Número do pedido<input type="text" id="at-pedido" autocapitalize="none" spellcheck="false" required></label>
@@ -866,13 +867,35 @@ async function carregarAdmin() {
   const st = { ativa: "em dia", atrasada: "atrasada", cancelada: "cancelada", reembolsada: "reembolsada" };
   box.innerHTML = `<div class="stats"><div class="stat"><b>${ativas}</b><span>assinantes com acesso</span></div><div class="stat"><b>${d.assinaturas.filter((a) => a.status === "atrasada").length}</b><span>pagamentos atrasados</span></div><div class="stat"><b>${d.cortesias.length}</b><span>cortesias</span></div><div class="stat"><b>${d.assinaturas.filter((a) => !a.vinculada).length}</b><span>compras não ativadas</span></div></div>
     <h3>Cortesias</h3>${d.cortesias.length ? `<div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Prazo</th><th>Observação</th><th></th></tr></thead><tbody>${d.cortesias.map((c) => `<tr><td>@${esc(c.rotulo || "?")}</td><td>${c.ate ? fmtDate(c.ate) : "sem prazo"}</td><td class="muted">${esc(c.obs || "")}</td><td><button class="btn quiet sm" type="button" data-revogar="${esc(c.user_id)}" data-nome="${esc(c.rotulo || "")}">Revogar</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Nenhuma cortesia ainda.</p>`}
-    <h3>Assinaturas da Kiwify</h3>${d.assinaturas.length ? `<div class="table-wrap"><table><thead><tr><th>E-mail</th><th>Situação</th><th>Plano</th><th>Válida até</th><th>Ativada no app</th></tr></thead><tbody>${d.assinaturas.map((a) => `<tr><td>${esc(a.email)}</td><td>${st[a.status] || esc(a.status)}${a.pro ? "" : " · sem acesso"}</td><td>${esc(a.plano || "")}</td><td>${a.valido_ate ? fmtDate(a.valido_ate) : "–"}</td><td>${a.vinculada ? "sim" : "ainda não"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Nenhuma assinatura recebida da Kiwify ainda.</p>`}
+    <h3>Assinaturas da Kiwify</h3>${d.assinaturas.length ? `<div class="table-wrap"><table><thead><tr><th>E-mail</th><th>Situação</th><th>Plano</th><th>Válida até</th><th>Ativada no app</th><th></th></tr></thead><tbody>${d.assinaturas.map((a) => `<tr><td>${esc(a.email)}</td><td>${st[a.status] || esc(a.status)}${a.pro ? "" : " · sem acesso"}</td><td>${esc(a.plano || "")}</td><td>${a.valido_ate ? fmtDate(a.valido_ate) : "–"}</td><td>${a.vinculada ? "sim" : "ainda não"}</td><td>${a.id ? `<button class="btn sm" type="button" data-mover="${esc(a.id)}" data-email="${esc(a.email)}">Mover</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Nenhuma assinatura recebida da Kiwify ainda.</p>`}
     ${d.eventos.length ? `<details class="small"><summary>Últimos avisos da Kiwify</summary><ul class="tips">${d.eventos.map((e) => `<li>${new Date(e.recebido).toLocaleString("pt-BR")} · ${esc(e.tipo)} · ${esc(e.resultado || "")}</li>`).join("")}</ul></details>` : ""}`;
+  box.querySelectorAll("[data-mover]").forEach((b) => (b.onclick = () => moverAssinaturaModal(b.dataset.mover, b.dataset.email)));
   box.querySelectorAll("[data-revogar]").forEach((b) => (b.onclick = async () => {
     if (!(await confirmBox("Revogar cortesia?", `@${esc(b.dataset.nome)} volta para o plano gratuito (ou para a assinatura, se tiver).`, "Revogar"))) return;
     try { await api("/rest/v1/rpc/admin_revogar", { method: "POST", body: { p_user: b.dataset.revogar } }); toast("Cortesia revogada"); carregarAdmin(); }
     catch (e) { toast(explain(e)); }
   }));
+}
+
+function moverAssinaturaModal(id, email) {
+  openModal(`<h2>Mover assinatura</h2>
+    <p class="small muted">Use quando o professor perdeu o acesso à conta antiga e criou outra. A assinatura de <b>${esc(email)}</b> sai da conta antiga e passa para a conta nova.</p>
+    <form class="stack" id="mv-f">
+      <label class="field">Usuário da conta nova<input type="text" id="mv-user" autocapitalize="none" spellcheck="false" required placeholder="ex.: carla.mendes2"></label>
+      <p class="err" id="mv-err" role="alert" hidden></p>
+      <div class="actions"><button class="btn" type="button" id="mv-no">Cancelar</button><button class="btn primary" type="submit">Mover</button></div>
+    </form>`, (el) => {
+    el.querySelector("#mv-no").onclick = closeModal;
+    el.querySelector("#mv-f").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const user = el.querySelector("#mv-user").value.trim(), err = el.querySelector("#mv-err");
+      try {
+        const ok = await api("/rest/v1/rpc/admin_transferir", { method: "POST", body: { p_assinatura: id, p_email_conta: await syncEmail(user) } });
+        if (!ok) { err.textContent = `Não encontrei a conta @${normUser(user)}. Confira o usuário (a conta precisa ter entrado com internet pelo menos uma vez).`; err.hidden = false; return; }
+        closeModal(); toast(`Assinatura movida para @${normUser(user)}`); carregarAdmin();
+      } catch (e) { err.textContent = /admin_transferir|PGRST202/.test(`${e.message} ${e.code}`) ? "Falta rodar o configurar.sql novo no Supabase (SQL Editor)." : explain(e); err.hidden = false; }
+    };
+  });
 }
 
 /* IndexedDB: imagens cifradas dos cartões corrigidos */
@@ -1600,7 +1623,7 @@ function renderLock(msg = "", keep = {}) {
       const user = $("#lg-user").value, pw = $("#lg-pw").value;
       if (S.fails >= 3) { busy(true, "Muitas tentativas. Aguarde…"); await sleep(Math.min(30000, 1000 * 2 ** (S.fails - 2))); }
       busy(true, "Entrando…");
-      try { await login(user, pw); S.fails = 0; busy(false); enterApp(); if (!S.data.rec && !S.lembrouRec) { S.lembrouRec = true; setTimeout(lembrarChave, 600); } }
+      try { await login(user, pw); S.fails = 0; busy(false); enterApp(); if (!S.data.rec && !S.lembrouRec) { S.lembrouRec = true; setTimeout(lembrarChave, 600); } else if (precisaConferirChave() && !S.lembrouRec) { S.lembrouRec = true; setTimeout(() => $("#modal").hidden && conferirChaveModal(true), 600); } }
       catch (err) { console.warn(err); if (!err || err.code !== "offline") S.fails++; busy(false); renderLock((err && err.userMsg) || (err && err.status && err.status !== 400 ? explain(err) : "Usuário ou senha incorretos."), { user }); }
     };
     $("#forgot").onclick = forgotModal;
@@ -1686,7 +1709,9 @@ function forgotModal() {
       <div class="actions"><button class="btn" type="button" id="fg-no">Cancelar</button><button class="btn primary" type="submit">Recuperar acesso</button></div>
     </form>
     <details class="small muted"><summary>Não tenho a chave de recuperação</summary>
-      <p style="margin-top:8px">Sem a senha e sem a chave, ninguém consegue abrir os dados, nem você nem o suporte: é isso que os protege. Se tiver um backup, crie uma conta nova e restaure-o. Para apagar a conta deste aparelho e começar de novo, digite o usuário acima e toque em <b>Apagar esta conta</b>.</p>
+      <p style="margin-top:8px">Sem a senha e sem a chave, ninguém consegue abrir os dados, nem você nem o suporte: é isso que os protege. O caminho é <b>criar uma conta nova</b> (com outro usuário).</p>
+      <p style="margin-top:8px"><b>É assinante Pro?</b> Você não perde a assinatura. Na conta nova, toque em <i>Conta › Já assinei: ativar</i> e informe o <b>e-mail da compra</b> e o <b>número do pedido</b> (estão no e-mail da Kiwify). A assinatura passa para a conta nova.</p>
+      <p style="margin-top:8px">Se tiver um backup e lembrar a senha que usava quando o gerou, dá para restaurá-lo na conta nova. Para apagar a conta antiga deste aparelho, digite o usuário acima e toque em <b>Apagar esta conta</b>.</p>
       <p style="margin-top:8px"><button class="btn danger sm" type="button" id="fg-yes">Apagar esta conta</button></p>
     </details>`, (el) => {
     el.querySelector("#fg-no").onclick = closeModal;
@@ -1749,17 +1774,46 @@ async function enviarVerificador() {
   try { await api("/rest/v1/recuperacao", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { user_id: sync.uid, verificador: S.data.rec.h } }); sync.recOk = S.data.rec.h; }
   catch (e) { console.warn(e); }
 }
+const textoChave = (code) => `Corretor de Provas\nUsuário: ${S.data.user.username}\nChave de recuperação: ${code}\n\nSe esquecer a senha: tela de entrada → Esqueci a senha → informe o usuário e esta chave.\nGuarde esta mensagem e não compartilhe com ninguém.`;
+/* conferir se o professor ainda tem a chave (sem enviar nada a ninguém) */
+async function chaveConfere(code) { return !!(S.data && S.data.rec && normCodigo(code).length === 20 && (await sha256hex(await verificadorRec(S.data.user.username, code))) === S.data.rec.h); }
+const REC_CONFERIR_DIAS = 90;
+function precisaConferirChave() {
+  const r = S.data && S.data.rec; if (!r) return false;
+  return Date.now() - Math.max(r.criada || 0, r.conferida || 0, r.adiada || 0) > REC_CONFERIR_DIAS * 86400000;
+}
+function conferirChaveModal(lembrete = false) {
+  openModal(`<h2>${lembrete ? "Você ainda tem sua chave de recuperação?" : "Conferir minha chave"}</h2>
+    <p>${lembrete ? "Faz tempo que você criou a chave. Confira se ainda sabe onde ela está: sem ela, quem esquece a senha perde os gabaritos e as notas." : "Digite a chave que você guardou. O app só confere se ela está certa; nada é enviado."}</p>
+    <form class="stack" id="ck-f">
+      <label class="field">Chave de recuperação<input type="text" id="ck-code" autocapitalize="characters" spellcheck="false" autocomplete="off" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></label>
+      <p class="err" id="ck-err" role="alert" hidden></p>
+      <div class="actions"><button class="btn" type="button" id="ck-no">${lembrete ? "Depois" : "Cancelar"}</button><button class="btn" type="button" id="ck-nova">Perdi: gerar outra</button><button class="btn primary" type="submit">Conferir</button></div>
+    </form>`, (el) => {
+    el.querySelector("#ck-no").onclick = async () => { closeModal(); if (lembrete) { S.data.rec = { ...S.data.rec, adiada: Date.now() - (REC_CONFERIR_DIAS - 30) * 86400000 }; await persist(); } };
+    el.querySelector("#ck-nova").onclick = async () => { closeModal(); busy(true, "Gerando chave…"); const code = await criarChaveRec(); busy(false); if (code) mostrarChave(code, () => render()); };
+    el.querySelector("#ck-f").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const err = el.querySelector("#ck-err");
+      if (await chaveConfere(el.querySelector("#ck-code").value)) { S.data.rec = { ...S.data.rec, conferida: Date.now() }; await persist(); closeModal(); toast("Chave certa! Continue guardando bem."); if (S.tab === "conta") render(); }
+      else { err.textContent = "Essa chave não confere. Confira as letras ou toque em “Perdi: gerar outra”."; err.hidden = false; }
+    };
+  });
+}
 function mostrarChave(code, depois) {
   openModal(`<h2>Sua chave de recuperação</h2>
     <p>Se você esquecer a senha, é com esta chave que você volta a entrar. <b>Guarde num lugar seguro</b>: anote num caderno, salve o arquivo ou tire um print.</p>
     <div class="chave mono" id="rc-show">${code}</div>
     <div class="row"><button class="btn sm" type="button" id="rc-copy">Copiar</button><button class="btn sm" type="button" id="rc-save">Baixar arquivo</button></div>
-    <p class="small muted">Ela não aparece de novo. Se perder, gere outra em Conta → Chave de recuperação.</p>
+    <p class="small"><b>Mais seguro:</b> mande para você mesmo. Assim ela fica guardada no seu e-mail ou no seu WhatsApp.</p>
+    <div class="row"><a class="btn sm" id="rc-mail" href="mailto:?subject=${encodeURIComponent("Minha chave de recuperação · Corretor de Provas")}&body=${encodeURIComponent(textoChave(code))}">Enviar para meu e-mail</a><a class="btn sm" id="rc-wpp" href="https://wa.me/?text=${encodeURIComponent(textoChave(code))}" target="_blank" rel="noopener">Enviar no WhatsApp</a>${navigator.share ? `<button class="btn sm" type="button" id="rc-share">Outro app</button>` : ""}</div>
+    <p class="small muted">No WhatsApp, escolha a conversa com você mesmo (aparece como “Você”). Ela não aparece de novo no app. Se perder, gere outra em Conta → Chave de recuperação.</p>
     <label class="aceite"><input type="checkbox" id="rc-ok"> <span>Guardei minha chave em lugar seguro.</span></label>
     <div class="actions"><button class="btn primary" type="button" id="rc-done" disabled>Continuar</button></div>`, (el) => {
     el.onclick = (e) => e.stopPropagation();
     el.querySelector("#rc-copy").onclick = () => { navigator.clipboard.writeText(code).then(() => toast("Chave copiada"), () => { const r = document.createRange(); r.selectNodeContents(el.querySelector("#rc-show")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecionei a chave: copie com o menu do celular."); }); };
-    el.querySelector("#rc-save").onclick = () => saveFile(`chave-recuperacao-${slug(S.data.user.username)}.txt`, `Corretor de Provas\nUsuário: ${S.data.user.username}\nChave de recuperação: ${code}\n\nSe esquecer a senha: tela de entrada → Esqueci a senha → informe o usuário e esta chave.\nGuarde este arquivo em lugar seguro e não compartilhe.\n`);
+    el.querySelector("#rc-save").onclick = () => saveFile(`chave-recuperacao-${slug(S.data.user.username)}.txt`, textoChave(code) + "\n");
+    const sh = el.querySelector("#rc-share"); if (sh) sh.onclick = () => navigator.share({ title: "Chave de recuperação", text: textoChave(code) }).catch(() => {});
     const ok = el.querySelector("#rc-ok"), done = el.querySelector("#rc-done");
     ok.onchange = () => (done.disabled = !ok.checked);
     done.onclick = () => { closeModal(); depois && depois(); };
@@ -2710,7 +2764,8 @@ const AJUDA = [
       <li>Na tela de entrada, toque em <b>Esqueci a senha</b>.</li>
       <li>Digite a <b>chave de recuperação</b> que você guardou e escolha uma senha nova.</li>
     </ol>
-    <p class="muted">Ainda não tem a chave? Crie agora em <b>Conta › Chave de recuperação</b> e guarde num lugar seguro. Sem ela, quem esquece a senha perde os dados.</p>`, ir: ["conta", "Ir para Conta"] },
+    <p class="muted">Ainda não tem a chave? Crie agora em <b>Conta › Chave de recuperação</b> e mande para o seu e-mail ou WhatsApp. Sem a senha e sem a chave, ninguém consegue abrir os dados, nem o suporte.</p>
+    <p class="muted">Perdeu as duas? Crie uma conta nova. Se você é assinante Pro, ative a assinatura na conta nova com o e-mail da compra e o número do pedido da Kiwify (em <b>Conta › Já assinei: ativar</b>).</p>`, ir: ["conta", "Ir para Conta"] },
 ];
 function renderAjuda(v) {
   if (!S.ajudaAberta) S.ajudaAberta = { 0: true };
@@ -2744,8 +2799,8 @@ function renderAccount(v) {
       <p class="small" id="sync-note">${esc(syncText())}</p>
       ${sync.gratis ? `<div><button class="btn" type="button" data-assinar>Conhecer o Pro</button></div>` : `<div><button class="btn" type="button" id="sx-sync" ${sync.on || sync.authPw ? "" : "disabled"}>${sync.on ? "Sincronizar agora" : "Tentar de novo"}</button></div>`}</div>` : ""}
     <div class="panel"><div class="spread"><h3>Chave de recuperação</h3><span class="chip ${S.data.rec ? "ok" : "warn"}">${S.data.rec ? "criada" : "não criada"}</span></div>
-      <p class="small muted">${S.data.rec ? `Criada em ${fmtDate(S.data.rec.criada)}. Se você esquecer a senha, use-a em <i>Esqueci a senha</i> na tela de entrada.` : "Sem ela, quem esquece a senha perde os dados. Crie agora e guarde num lugar seguro."}</p>
-      <div><button class="btn ${S.data.rec ? "" : "primary"}" type="button" id="sx-rec">${S.data.rec ? "Gerar nova chave" : "Criar chave de recuperação"}</button></div>
+      <p class="small muted">${S.data.rec ? `Criada em ${fmtDate(S.data.rec.criada)}${S.data.rec.conferida ? `, conferida em ${fmtDate(S.data.rec.conferida)}` : ""}. Se você esquecer a senha, use-a em <i>Esqueci a senha</i> na tela de entrada. Sem a senha e sem a chave, ninguém consegue abrir seus dados, nem o suporte.` : "Sem ela, quem esquece a senha perde os dados. Crie agora e guarde num lugar seguro."}</p>
+      <div class="row">${S.data.rec ? `<button class="btn" type="button" id="sx-conf">Conferir minha chave</button>` : ""}<button class="btn ${S.data.rec ? "quiet" : "primary"}" type="button" id="sx-rec">${S.data.rec ? "Gerar nova chave" : "Criar chave de recuperação"}</button></div>
     </div>
     ${podeSugerir() ? `<div class="panel"><h3>Ajuda e sugestões</h3><p class="small muted">Encontrou um problema ou tem uma ideia? Mande uma mensagem.</p>
       <div class="row"><button class="btn" type="button" id="sx-msg">Fale conosco</button><a class="btn quiet" href="apresentacao/index.html" target="_blank" rel="noopener">Sobre o app</a><a class="btn quiet" href="privacidade/index.html" target="_blank" rel="noopener">Privacidade</a><a class="btn quiet" href="termos/index.html" target="_blank" rel="noopener">Termos</a></div>
@@ -2788,6 +2843,7 @@ function renderAccount(v) {
     if (code) mostrarChave(code, () => render());
   };
   const sm = $("#sx-msg"); if (sm) sm.onclick = sugestaoModal;
+  const sc = $("#sx-conf"); if (sc) sc.onclick = () => conferirChaveModal(false);
   const pa = $("#pl-ativar"); if (pa) pa.onclick = ativarModal;
   const af = $("#ad-f");
   if (af) {

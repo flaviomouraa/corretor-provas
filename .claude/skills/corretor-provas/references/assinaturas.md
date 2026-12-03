@@ -24,3 +24,10 @@
 2. Supabase → Edge Functions → criar `kiwify` colando `supabase/functions/kiwify/index.ts`; desligar "Verify JWT"; segredos `KIWIFY_TOKEN` (texto aleatório longo) e `KIWIFY_PRODUTOS` (id do produto de assinatura).
 3. Kiwify → criar o produto de assinatura (pode ser pelo conector da Kiwify, **sempre com o preço confirmado pelo professor**) → Apps/Webhooks: URL `https://imkikvxszvxucdowyvyl.supabase.co/functions/v1/kiwify?token=<KIWIFY_TOKEN>`, produto do Corretor, eventos de compra aprovada, renovada, atrasada, cancelada, reembolso e chargeback.
 4. Colocar os links de checkout em `KIWIFY_LINKS`, publicar e fazer uma compra de teste (ou usar o teste de webhook da Kiwify) e conferir em "Últimos avisos".
+
+## Conta perdida (1.7.2)
+
+Os dados não podem ser recuperados sem a senha ou a chave (criptografia de ponta a ponta; o professor escolheu assim). A assinatura, sim:
+- o próprio professor, numa conta nova, usa **Conta › Já assinei: ativar** com o e-mail da compra e o número do pedido: `ativar_assinatura` move a assinatura para a conta atual (a antiga perde o Pro);
+- ou o administrador usa **Mover** na tabela "Assinaturas da Kiwify" (`admin_transferir(p_assinatura, p_email_conta)`), informando o usuário da conta nova.
+O número do pedido está no e-mail de confirmação da Kiwify; o vendedor também o encontra nas vendas da Kiwify pelo e-mail do comprador.

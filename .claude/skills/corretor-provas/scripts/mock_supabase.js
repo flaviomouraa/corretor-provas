@@ -98,7 +98,7 @@ function criarMock(root) {
         const admin = M.admins.has(uid);
         if (f === "meu_plano") return send(200, M.meuPlano(uid));
         if (f === "ativar_assinatura") {
-          const a = M.tables.assinaturas.find((x) => x.email.toLowerCase() === String(body.p_email).trim().toLowerCase() && x.pedidos.includes(String(body.p_pedido).trim()) && (!x.user_id || x.user_id === uid));
+          const a = M.tables.assinaturas.find((x) => x.email.toLowerCase() === String(body.p_email).trim().toLowerCase() && x.pedidos.includes(String(body.p_pedido).trim())); // quem tem e-mail e pedido leva a assinatura para a conta atual
           if (!a || String(body.p_pedido).trim().length < 4) return send(200, { ok: false });
           a.user_id = uid; a.atualizado = new Date().toISOString();
           return send(200, { ok: true, ...M.meuPlano(uid) });
@@ -109,10 +109,15 @@ function criarMock(root) {
           M.cortesias.set(v, { rotulo: body.p_rotulo, ate: body.p_dias > 0 ? new Date(Date.now() + body.p_dias * DIA).toISOString() : null, obs: body.p_obs, criada: new Date().toISOString() });
           return send(200, true);
         }
+        if (f === "admin_transferir") {
+          const v = idPorEmail(body.p_email_conta), a = M.tables.assinaturas.find((x) => x.id === body.p_assinatura);
+          if (!v || !a) return send(200, false);
+          a.user_id = v; a.atualizado = new Date().toISOString(); return send(200, true);
+        }
         if (f === "admin_revogar") return send(200, M.cortesias.delete(body.p_user));
         if (f === "admin_painel") return send(200, {
           cortesias: [...M.cortesias].map(([user_id, c]) => ({ user_id, ...c })),
-          assinaturas: M.tables.assinaturas.map((a) => ({ email: a.email, nome: a.nome, status: a.status, plano: a.plano, valido_ate: a.valido_ate, atrasada_desde: a.atrasada_desde, vinculada: !!a.user_id, pro: M.temPro(a.user_id), atualizado: a.atualizado })),
+          assinaturas: M.tables.assinaturas.map((a) => ({ id: a.id, email: a.email, nome: a.nome, status: a.status, plano: a.plano, valido_ate: a.valido_ate, atrasada_desde: a.atrasada_desde, vinculada: !!a.user_id, pro: M.temPro(a.user_id), atualizado: a.atualizado })),
           eventos: M.tables.kiwify_eventos.slice(-15).reverse().map((e) => ({ recebido: e.recebido, tipo: e.tipo, resultado: e.resultado })),
         });
         return send(404, { code: "PGRST202", message: "Could not find the function" });

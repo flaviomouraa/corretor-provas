@@ -201,6 +201,27 @@ async function enviarAviso(corpo, token = M.kiwifyEnv.KIWIFY_TOKEN) {
   check(true, "usuário inexistente recebe aviso claro no painel");
   check((await P.p.evaluate(async () => { try { await api("/rest/v1/rpc/admin_painel", { method: "POST", body: {} }); return false; } catch { return true; } })), "quem não é administrador não acessa o painel");
 
+  // ---- 10b. (1.7.2) professor perdeu a conta: a assinatura vai para a conta nova ----
+  await enviarAviso(aviso("order_approved", { email: "bia@escola.com", pedido: "PED-9004", sub: "sub-9001", ate: new Date(Date.now() + 30 * DIA).toISOString() }));
+  await syncNowP(P.p);
+  check((await estado(P.p)).pro, "assinatura renovada para os próximos testes");
+  const at = await Q.p.evaluate(async () => { const r = await api("/rest/v1/rpc/ativar_assinatura", { method: "POST", body: { p_email: "bia@escola.com", p_pedido: "PED-9001" } }); await atualizarPlano(); return r.ok; });
+  await syncNowP(P.p);
+  check(at && (await Q.p.evaluate(() => ehPro())) && !(await estado(P.p)).pro, "com e-mail e pedido da compra, a assinatura passa para a conta nova (e sai da antiga)");
+  await A.p.evaluate(() => { go("conta"); }); await A.p.waitForSelector("[data-mover]");
+  await A.p.click("[data-mover] >> nth=0"); await A.p.fill("#mv-user", "bia.souza"); await A.p.click("#mv-f button[type=submit]");
+  await A.p.waitForFunction(() => document.querySelector("#toast").textContent.includes("movida"), null, { timeout: 20000 });
+  await syncNowP(P.p); await Q.p.evaluate(() => atualizarPlano());
+  check((await estado(P.p)).pro && !(await Q.p.evaluate(() => ehPro())), "administrador move a assinatura de volta pelo usuário (botão Mover)");
+  const ck = await P.p.evaluate(async () => {
+    const code = await criarChaveRec();
+    const certa = await chaveConfere(code.toLowerCase().replace(/-/g, " ")), errada = await chaveConfere("AAAA-BBBB-CCCC-DDDD-EEEE");
+    const agoraNao = precisaConferirChave(); S.data.rec.criada = Date.now() - 100 * 86400000; const depois = precisaConferirChave();
+    return { certa, errada, agoraNao, depois, txt: textoChave(code).includes(code) };
+  });
+  check(ck.certa && !ck.errada, "“Conferir minha chave” aceita a chave certa (mesmo digitada diferente) e recusa a errada");
+  check(!ck.agoraNao && ck.depois && ck.txt, "o app pede para conferir a chave depois de 90 dias; a mensagem para e-mail/WhatsApp leva a chave");
+
   // ---- 11. sem internet por mais de 7 dias, o Pro precisa ser confirmado ----
   await Q.p.evaluate(() => { S.data.prefs.plano = { plano: "pro", verificado: Date.now() - 8 * 86400000 }; });
   check(!(await Q.p.evaluate(() => ehPro())), "Pro guardado no aparelho vale até 7 dias sem confirmar com o servidor");

@@ -169,13 +169,14 @@ revoke all on function public.meu_plano() from public;
 grant execute on function public.meu_plano() to authenticated;
 
 -- O professor vincula a compra à conta do app com o e-mail da compra e o número do pedido.
+-- Quem tem os dois é o comprador: se a assinatura estava em outra conta (ex.: perdeu a senha), ela passa para esta (1.7.2).
 create or replace function public.ativar_assinatura(p_email text, p_pedido text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare u uuid := auth.uid(); n int;
 begin
   if u is null or length(coalesce(trim(p_pedido), '')) < 4 then return jsonb_build_object('ok', false); end if;
   update public.assinaturas set user_id = u, atualizado = now()
-   where lower(email) = lower(trim(p_email)) and trim(p_pedido) = any (pedidos) and (user_id is null or user_id = u);
+   where lower(email) = lower(trim(p_email)) and trim(p_pedido) = any (pedidos);
   get diagnostics n = row_count;
   if n = 0 then return jsonb_build_object('ok', false); end if;
   return jsonb_build_object('ok', true) || public.meu_plano();
@@ -203,6 +204,19 @@ begin
   delete from public.cortesias where user_id = p_user;
   return found;
 end $$;
+-- Mover uma assinatura para outra conta do app (professor que perdeu a conta antiga).
+create or replace function public.admin_transferir(p_assinatura text, p_email_conta text) returns boolean
+language plpgsql security definer set search_path = public, auth as $$
+declare v uuid;
+begin
+  if not exists (select 1 from public.admins where user_id = auth.uid()) then raise exception 'sem permissão'; end if;
+  select id into v from auth.users where email = lower(p_email_conta);
+  if v is null then return false; end if;
+  update public.assinaturas set user_id = v, atualizado = now() where id = p_assinatura;
+  return found;
+end $$;
+revoke all on function public.admin_transferir(text, text) from public;
+grant execute on function public.admin_transferir(text, text) to authenticated;
 create or replace function public.admin_painel() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -210,7 +224,7 @@ begin
   return jsonb_build_object(
     'cortesias', coalesce((select jsonb_agg(jsonb_build_object('user_id', user_id, 'rotulo', rotulo, 'ate', ate, 'obs', obs, 'criada', criada) order by criada desc)
                             from public.cortesias), '[]'::jsonb),
-    'assinaturas', coalesce((select jsonb_agg(jsonb_build_object('email', email, 'nome', nome, 'status', status, 'plano', plano, 'valido_ate', valido_ate,
+    'assinaturas', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'email', email, 'nome', nome, 'status', status, 'plano', plano, 'valido_ate', valido_ate,
                                 'atrasada_desde', atrasada_desde, 'vinculada', user_id is not null, 'pro', public.tem_pro(user_id), 'atualizado', atualizado) order by atualizado desc)
                             from public.assinaturas), '[]'::jsonb),
     'eventos', coalesce((select jsonb_agg(jsonb_build_object('recebido', recebido, 'tipo', tipo, 'resultado', resultado) order by recebido desc)
