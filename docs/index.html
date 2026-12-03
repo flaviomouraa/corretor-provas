@@ -467,7 +467,7 @@ async function vaultBlob(id) { // a versão mais recente entre nuvem e aparelho
    professor: o servidor nunca vê a senha real nem a chave do cofre.
    ============================================================ */
 const SUPA = { url: "https://imkikvxszvxucdowyvyl.supabase.co", key: "sb_publishable_QvhyTYiDhp2ZuEsQ8n2ECg_SOnV1c_E" }; // projeto Supabase do professor (chave pública: a proteção vem das regras por linha)
-const APP_VERSAO = "1.6";
+const APP_VERSAO = "1.6.1";
 const TERMOS_VERSAO = "2026-12-03";
 const sync = { on: false, token: null, exp: 0, uid: null, email: null, authPw: null, remoteT: 0, dirty: false, last: 0, err: "", pendingImgs: new Set() };
 const syncEnabled = () => !IN_CLAUDE && !!SUPA.url && !!SUPA.key;
@@ -664,7 +664,7 @@ function syncText() {
    e aceita usá-la sem internet por até PLANO_OFFLINE_DIAS.
    ============================================================ */
 const LIMITE_GRATIS = { gabaritos: 1, provasMes: 30 };
-const KIWIFY_LINKS = { mensal: "", anual: "" }; // links de checkout dos planos na Kiwify
+const KIWIFY_LINKS = { mensal: "https://pay.kiwify.com.br/HEi4KZj", anual: "https://pay.kiwify.com.br/ByOMyJl" }; // checkout dos planos na Kiwify (produto "Corretor de Provas Pro")
 const PLANO_OFFLINE_DIAS = 7;
 let semPlanosNoServidor = false; // o SQL da 1.6 ainda não foi rodado: tudo segue liberado, como antes
 const planoInfo = () => (S.data && S.data.prefs && S.data.prefs.plano) || null;
@@ -710,11 +710,11 @@ function avisoPlano() {
 function assinarModal(motivo) {
   const porque = motivo === "gabaritos" ? `No plano gratuito você pode ter ${LIMITE_GRATIS.gabaritos} gabarito por vez (os de exemplo não contam).`
     : motivo === "provas" ? `No plano gratuito são ${LIMITE_GRATIS.provasMes} correções por mês. O limite renova no dia 1º.` : "";
-  const links = [["mensal", "Assinar o plano mensal"], ["anual", "Assinar o plano anual"]].filter(([k]) => KIWIFY_LINKS[k]);
+  const links = [["anual", "Anual: R$ 129,90 (sai R$ 10,83 por mês, 27% mais barato)"], ["mensal", "Mensal: R$ 14,90 por mês"]].filter(([k]) => KIWIFY_LINKS[k]);
   openModal(`<h2>Plano Pro</h2>${porque ? `<p>${porque}</p>` : ""}
     <ul class="tips"><li>Gabaritos e correções <b>ilimitados</b></li><li>Sincronização entre celular, computador e iPhone</li><li>Backup automático na nuvem, sempre criptografado</li></ul>
     ${links.length ? `<div class="stack">${links.map(([k, n], i) => `<a class="btn ${i ? "" : "primary"} big" href="${KIWIFY_LINKS[k]}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>` : `<p class="note">As assinaturas abrem em breve.</p>`}
-    <p class="small muted">Já assinou? Ative com o e-mail usado na compra e o número do pedido.</p>
+    <p class="small muted">Pagamento pela Kiwify: cartão, Pix ou Pix Automático. Depois de pagar, volte aqui e toque em <b>Já assinei: ativar</b>, com o e-mail usado na compra e o número do pedido.</p>
     <div class="actions"><button class="btn" type="button" id="as-no">Agora não</button><button class="btn" type="button" id="as-ativar">Já assinei: ativar</button></div>`, (el) => {
     el.querySelector("#as-no").onclick = closeModal;
     el.querySelector("#as-ativar").onclick = () => { closeModal(); ativarModal(); };

@@ -6,7 +6,7 @@ Atualize este arquivo ao terminar cada mudança (versão, data, o que mudou, pen
 
 | Onde | Endereço | Versão |
 |---|---|---|
-| APK Android (o professor usa este) | https://github.com/flaviomouraa/corretor-provas/releases (tag mais recente) | 1.6 (versionCode 11, tag `apk-12`), assinado com a chave permanente; planos grátis/Pro (Kiwify) prontos mas dependentes da configuração no Supabase/Kiwify; antes: + chave de recuperação, cofre v3, Fale conosco, boas-vindas, aceite dos termos, páginas públicas |
+| APK Android (o professor usa este) | https://github.com/flaviomouraa/corretor-provas/releases (tag mais recente) | 1.6.1 (versionCode 12), assinado com a chave permanente; planos grátis/Pro (Kiwify) prontos mas dependentes da configuração no Supabase/Kiwify; antes: + chave de recuperação, cofre v3, Fale conosco, boas-vindas, aceite dos termos, páginas públicas |
 | Site instalável / iPhone | https://flaviomouraa.github.io/corretor-provas/ | gerado de `docs/`; Pages **ativo** (confirmado em 29/10/2026) |
 | Página no Claude | https://claude.ai/artifact/XXH4UAdMZHsmb9qsreS3U6 | mesmo código da versão atual, capacidades `db`, `downloads`, `user`; link compartilhado como "qualquer pessoa com o link" |
 | Apresentação / Privacidade / Termos | https://flaviomouraa.github.io/corretor-provas/apresentacao/index.html (e /privacidade/, /termos/) | 1.5 |
@@ -14,7 +14,7 @@ Atualize este arquivo ao terminar cada mudança (versão, data, o que mudou, pen
 
 ## Pendências
 
-- **Assinaturas (1.6, pedido de 03/12/2026):** código pronto e testado com Kiwify e Supabase simulados (30 testes). Falta: (1) professor rodar o `configurar.sql` de novo; (2) criar a função `kiwify` no Supabase e o segredo `KIWIFY_TOKEN`; (3) definir o **preço** e criar o produto de assinatura na Kiwify (não criado; o professor ainda não confirmou valores — sugerido mensal R$ 19,90 e anual R$ 179,90); (4) configurar o webhook na Kiwify; (5) preencher `KIWIFY_LINKS` e publicar; (6) primeira compra/aviso de teste para confirmar os nomes dos campos do aviso. Depois do passo 1, liberar cortesia para os testadores (eles perdem a sincronização até isso).
+- **Assinaturas (1.6, pedido de 03/12/2026):** código pronto e testado com Kiwify e Supabase simulados (30 testes). Falta: (1) professor rodar o `configurar.sql` de novo; (2) criar a função `kiwify` no Supabase e o segredo `KIWIFY_TOKEN`; (3) ~~produto na Kiwify~~ **criado** (mensal R$ 14,90, anual R$ 129,90; ver assinaturas.md); (4) configurar o webhook na Kiwify; (5) ~~links no app~~ feito na 1.6.1; (6) primeira compra/aviso de teste para confirmar os nomes dos campos do aviso. Depois do passo 1, liberar cortesia para os testadores (eles perdem a sincronização até isso).
 
 - **Rodar de novo o `supabase/configurar.sql`** (1.5 acrescentou `recuperacao`, `recuperar_conta` e `sugestoes`). Sem isso: "Fale conosco" falha e a recuperação só funciona no próprio aparelho.
 - ~~Chave de assinatura permanente~~: **feita** em 29/10/2026 (APK 1.5.2, `apk-11`). A 1.5.2 foi a última instalação que exigiu desinstalar; daqui em diante, atualizações instalam por cima.
