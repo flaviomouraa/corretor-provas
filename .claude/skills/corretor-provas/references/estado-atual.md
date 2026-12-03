@@ -14,6 +14,8 @@ Atualize este arquivo ao terminar cada mudança (versão, data, o que mudou, pen
 
 ## Pendências
 
+- **Supabase pausou** em 03/12/2026 (7 dias sem uso, plano grátis). Criado o despertador diário no GitHub Actions. Quando houver ~10 assinantes, sugerir o plano Pro do Supabase (US$ 25/mês: não pausa e tem backup diário).
+
 - **Assinaturas (1.6, pedido de 03/12/2026):** código pronto e testado com Kiwify e Supabase simulados (30 testes). Falta: (1) professor rodar o `configurar.sql` de novo; (2) criar a função `kiwify` no Supabase e o segredo `KIWIFY_TOKEN`; (3) ~~produto na Kiwify~~ **criado** (mensal R$ 14,90, anual R$ 129,90; ver assinaturas.md); (4) configurar o webhook na Kiwify; (5) ~~links no app~~ feito na 1.6.1; (6) primeira compra/aviso de teste para confirmar os nomes dos campos do aviso. Depois do passo 1, liberar cortesia para os testadores (eles perdem a sincronização até isso).
 
 - **Rodar de novo o `supabase/configurar.sql`** (1.5 acrescentou `recuperacao`, `recuperar_conta` e `sugestoes`). Sem isso: "Fale conosco" falha e a recuperação só funciona no próprio aparelho.

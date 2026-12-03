@@ -243,3 +243,10 @@ create policy "atualizar se Pro" on public.imagens for update to authenticated u
 insert into public.admins (user_id)
 select id from auth.users where email = 'u68f03617128105de69df0e69@corretor-provas.app'
 on conflict do nothing;
+
+-- ============================================================
+-- Despertador: o GitHub chama esta função todo dia para o projeto gratuito não pausar.
+-- Não lê nem grava nenhum dado.
+-- ============================================================
+create or replace function public.ping() returns timestamptz language sql stable as $$ select now() $$;
+grant execute on function public.ping() to anon, authenticated;

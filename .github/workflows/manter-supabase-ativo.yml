@@ -1,0 +1,50 @@
+# Despertador do Supabase: o plano gratuito pausa o projeto depois de 7 dias sem uso.
+# Uma vez por dia este roteiro faz uma consulta mínima ao banco (função ping, que não lê dados).
+# Se o Supabase não responder (por exemplo, pausado), a execução fica vermelha em Actions.
+name: Manter o Supabase ativo
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # todo dia às 06:17 de Brasília
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/manter-supabase-ativo.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Acessar o banco do Supabase
+        env:
+          URL: https://imkikvxszvxucdowyvyl.supabase.co
+          KEY: sb_publishable_QvhyTYiDhp2ZuEsQ8n2ECg_SOnV1c_E   # chave pública (a mesma que está no app)
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o resp.txt -w "%{http_code}" -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
+            echo "Tentativa $i (ping): HTTP $code $(head -c 200 resp.txt)"
+            [ "$code" = "200" ] && exit 0
+            # sem a função ping (SQL antigo): uma consulta que o banco responde com "sem permissão" também conta como uso
+            code=$(curl -s -o resp.txt -w "%{http_code}" "$URL/rest/v1/cofres?select=user_id&limit=1" -H "apikey: $KEY")
+            echo "Tentativa $i (consulta): HTTP $code $(head -c 200 resp.txt)"
+            case "$code" in 200|401|403) exit 0 ;; esac
+            sleep 30
+          done
+          echo "::error::O Supabase não respondeu. Ele pode estar pausado: entre no painel do Supabase e clique em Restore project (Retomar projeto)."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - name: Manter o agendamento do GitHub ligado
+        # o GitHub desliga agendamentos de repositórios públicos sem nenhuma alteração por 60 dias
+        run: |
+          ultimo=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - ultimo )) -gt $(( 45 * 86400 )) ]; then
+            git config user.name "Corretor de Provas"
+            git config user.email "noreply@corretor-provas.app"
+            git commit --allow-empty -m "Manter o despertador do Supabase ligado [skip ci]"
+            git push
+          fi

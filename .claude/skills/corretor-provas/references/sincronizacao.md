@@ -37,6 +37,7 @@ Objetivo do professor: abrir o app no celular, no computador e no iPhone com o m
 
 - "pede confirmação de e-mail": passo 3 não foi feito.
 - Login diz senha incorreta logo após ativar: a conta pode ter sido criada em outro aparelho com outra senha; use a senha daquele aparelho.
+- **Despertador (desde 03/12/2026):** `.github/workflows/manter-supabase-ativo.yml` chama `rpc/ping` (função do `configurar.sql`, não lê dados) todo dia às 06:17 de Brasília; sem a função, faz uma consulta que o banco responde com 401/403, o que também conta como uso. Fica vermelho em Actions se o Supabase não responder. Faz um commit vazio se o repositório ficar 45 dias sem alterações (o GitHub desliga agendamentos após 60 dias). O projeto chegou a pausar em 03/12/2026 (o professor reativou). Se pausar mesmo assim: painel do Supabase → Restore project (na tradução do painel aparece como “Projeto de currículo”).
 - Plano gratuito do Supabase pausa o projeto após ~7 dias sem uso: o app continua funcionando localmente e mostra "Não consegui sincronizar"; o professor reativa no painel do Supabase (Restore project).
 - Limite gratuito: 500 MB de banco. Cada imagem de cartão cifrada ocupa ~40–60 KB.
 - Teste local: `scripts/testar_sincronizacao.js` sobe um servidor que imita o Supabase (o domínio supabase.co costuma estar bloqueado no ambiente na nuvem).
