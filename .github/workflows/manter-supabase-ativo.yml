@@ -1,6 +1,6 @@
 # Despertador do Supabase: o plano gratuito pausa o projeto depois de 7 dias sem uso.
 # Uma vez por dia este roteiro faz uma consulta mínima ao banco (função ping, que não lê dados).
-# Se o Supabase não responder (por exemplo, pausado), a execução fica vermelha em Actions.
+# Se o Supabase não responder (por exemplo, pausado), a execução fica vermelha em Actions (verificado em 03/12/2026).
 name: Manter o Supabase ativo
 
 on:
