@@ -1,6 +1,6 @@
 ---
 name: corretor-provas
-description: Manter e evoluir o app "Corretor de Provas" (correção de provas de múltipla escolha por foto do cartão-resposta em 4 formatos, login criptografado, sincronização entre celular/PC/iPhone, gráficos da turma, cores do app, versão instalável/PWA, APK Android e página publicada no Claude). Use esta skill sempre que o pedido envolver este app ou este repositório, mesmo sem citar o nome, por exemplo, "a leitura não funcionou com a minha foto", "mudar o cartão-resposta", "adicionar um campo/gráfico/relatório", "gerar o APK de novo", "publicar a nova versão", "o login sumiu", "o professor quer…", "corrigir provas pela câmera", "gabarito", "OMR".
+description: Manter e evoluir o app "Corretor de Provas" (correção de provas de múltipla escolha por foto do cartão-resposta em 4 formatos, login criptografado, sincronização entre celular/PC/iPhone, gráficos da turma, cores dos gabaritos e do app, tutorial "Como usar", versão instalável/PWA, APK Android e página publicada no Claude). Use esta skill sempre que o pedido envolver este app ou este repositório, mesmo sem citar o nome, por exemplo, "a leitura não funcionou com a minha foto", "mudar o cartão-resposta", "adicionar um campo/gráfico/relatório", "gerar o APK de novo", "publicar a nova versão", "o login sumiu", "o professor quer…", "corrigir provas pela câmera", "gabarito", "OMR".
 ---
 
 # Corretor de Provas

@@ -38,7 +38,7 @@ const srv = http.createServer((req, res) => {
   await p.evaluate(() => { document.querySelector("#toast").hidden = true; });
   await p.evaluate(() => window.scrollTo(0, 0));
   await p.screenshot({ path: path.join(OUT, "tela-resultados.png") });
-  await p.evaluate(() => { const el = document.querySelector("#ch-pizza"); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 140); });
+  await p.evaluate(() => { S.resSec = "graficos"; S.resChart = "pizza"; render(); const el = document.querySelector("#ch-pizza"); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 200); });
   await p.screenshot({ path: path.join(OUT, "tela-pizza.png") });
   const url = await p.evaluate(async () => {
     const fmts = ["colunas", "vertical", "horizontal", "blocos"], k = 5, cvs = [];

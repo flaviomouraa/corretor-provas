@@ -63,7 +63,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.45; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
 h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.01em; }
@@ -72,7 +72,9 @@ h3 { font-size: 1.02rem; font-weight: 600; }
 p { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
 /* campos com menos de 16px fazem o celular dar zoom ao tocar; toque duplo também dá zoom */
-input, select, textarea { font-size: 16px !important; }
+input, select, textarea { font-size: max(16px, 1rem) !important; }
+:root[data-letra="grande"] { font-size: 112.5%; }
+:root[data-letra="muito"] { font-size: 125%; }
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -96,8 +98,8 @@ main.gutter { padding-block: 20px 110px; }
 .view { display: flex; flex-direction: column; gap: 18px; }
 
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tabs .inner { display: grid; grid-template-columns: repeat(4, 1fr); }
-.tab { background: none; border: 0; padding: 9px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.78rem; color: var(--muted); cursor: pointer; }
+.tabs .inner { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tab { background: none; border: 0; padding: 9px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: min(0.78rem, 3.1vw); white-space: nowrap; min-width: 0; color: var(--muted); cursor: pointer; }
 .tab svg { width: 22px; height: 22px; }
 .tab[aria-current="page"] { color: var(--accent); font-weight: 700; }
 
@@ -171,11 +173,6 @@ tr.click:hover td { background: var(--sunk); }
 .chart text { fill: var(--muted); font-size: 12px; }
 .chart .hit { fill: transparent; }
 .keylist { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--muted); }
-.qbars { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
-.qbar { background: var(--sunk); border-radius: 6px; padding: 5px 6px; font-size: 0.75rem; position: relative; overflow: hidden; }
-.qbar .fill { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--ok); }
-.qbar.low .fill { background: var(--bad); }
-.qbar b { font-family: var(--font-mono); }
 .tip { position: fixed; z-index: 40; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 0.82rem; padding: 6px 9px; border-radius: 6px; max-width: 240px; line-height: 1.3; }
 
 .lock { min-height: 100%; display: grid; place-items: center; padding-block: 32px; }
@@ -206,6 +203,65 @@ textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3
 .cor { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; cursor: pointer; }
 .cor[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .cor .amostra { width: 20px; height: 20px; border-radius: 50%; flex: none; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+
+/* cor de cada gabarito (como um bloco de notas) */
+.tem-nota { background: var(--nota) !important; border-color: var(--nota-borda) !important; }
+.tem-nota .chip:not(.ok):not(.warn):not(.bad):not(.accent), .tem-nota .keystrip { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.notas { display: flex; flex-wrap: wrap; gap: 10px; }
+.notacor { width: 46px; height: 46px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--nota, var(--surface)); cursor: pointer; display: grid; place-items: center; padding: 0; color: var(--muted); font-size: 0.7rem; font-weight: 700; }
+.notacor[aria-checked="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.notacor svg { width: 22px; height: 22px; color: var(--ink); }
+/* Resultados */
+.provas { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.provacard { flex: none; width: min(78vw, 12.5em); scroll-snap-align: start; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; }
+.provacard b { font-family: var(--font-display); font-size: 1rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.provacard span { font-size: 0.8rem; color: var(--muted); }
+.provacard[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
+.turmas { display: flex; flex-wrap: wrap; gap: 8px; }
+.turmas button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--surface); font-weight: 700; cursor: pointer; }
+.turmas button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.secoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--sunk); border-radius: 12px; padding: 4px; gap: 2px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 58px); z-index: 4; }
+.secoes button { border: 0; background: transparent; border-radius: 9px; min-height: 42px; font-weight: 700; color: var(--muted); cursor: pointer; font-size: min(0.9rem, 3.4vw); padding: 0 2px; }
+.secoes button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.veredito { display: flex; gap: 14px; align-items: flex-start; }
+.veredito .sinal { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.veredito .sinal svg { width: 28px; height: 28px; }
+.veredito.bom .sinal { background: var(--ok-soft); color: var(--ok); }
+.veredito.medio .sinal { background: var(--warn-soft); color: var(--warn); }
+.veredito.fraco .sinal { background: var(--bad-soft); color: var(--bad); }
+.veredito h2 { font-size: 1.35rem; }
+.medidor { display: flex; height: 14px; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--surface); }
+.medidor i { display: block; height: 100%; }
+.alunos-lista { display: flex; flex-direction: column; }
+.aluno { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: 100%; }
+.aluno:last-child { border-bottom: 0; }
+.aluno .nome { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aluno .nota { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.05rem; }
+.graficos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.graf { display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 0.9rem; line-height: 1.2; }
+.graf svg { width: 26px; height: 26px; flex: none; color: var(--accent); }
+.graf[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.graf[disabled] { opacity: .5; cursor: not-allowed; }
+.questoes { display: flex; flex-direction: column; }
+.questao { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 3.4em; gap: 4px 10px; align-items: center; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.questao:last-child { border-bottom: 0; }
+.questao .qn { font-family: var(--font-mono); font-weight: 700; }
+.questao .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.questao .barra { height: 10px; border-radius: 999px; background: var(--sunk); overflow: hidden; }
+.questao .barra i { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+.questao.dificil .barra i { background: var(--bad); }
+.questao .det { grid-column: 2 / 4; font-size: 0.82rem; color: var(--muted); }
+/* Como usar */
+.ajuda details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.ajuda summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; gap: 12px; align-items: center; font-family: var(--font-display); font-weight: 600; font-size: 1.08rem; min-height: 56px; }
+.ajuda summary::-webkit-details-marker { display: none; }
+.ajuda summary .n { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-family: var(--font-body); font-weight: 700; flex: none; }
+.ajuda summary::after { content: "+"; margin-left: auto; font-size: 1.5rem; color: var(--muted); font-family: var(--font-body); }
+.ajuda details[open] summary::after { content: "−"; }
+.ajuda .corpo { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; font-size: 1.02rem; }
+.ajuda ol { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 10px; }
+.ajuda .caminho { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ajuda .caminho span { background: var(--sunk); border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: 0.9rem; }
 
 .modal-back { position: fixed; inset: 0; z-index: 20; background: rgba(8, 12, 24, 0.55); display: grid; place-items: end center;
   padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
@@ -246,6 +302,7 @@ ul.tips { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column;
       <button class="tab" type="button" data-tab="gabaritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Gabaritos</button>
       <button class="tab" type="button" data-tab="corrigir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Corrigir</button>
       <button class="tab" type="button" data-tab="resultados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resultados</button>
+      <button class="tab" type="button" data-tab="ajuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Como usar</button>
       <button class="tab" type="button" data-tab="conta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Conta</button>
     </div>
   </nav>
@@ -331,12 +388,33 @@ function aparenciaCSS() {
   }
   return css;
 }
+/* Cores pastel dos gabaritos (só na tela, como blocos de notas; não mudam o cartão impresso) */
+const NOTAS = {
+  amarelo: { nome: "Amarelo", c: "#FFF1A8" },
+  rosa:    { nome: "Rosa",    c: "#FFD6E0" },
+  azul:    { nome: "Azul",    c: "#D6E9FF" },
+  verde:   { nome: "Verde",   c: "#D7F5DD" },
+  lilas:   { nome: "Lilás",   c: "#E7DCFF" },
+  laranja: { nome: "Laranja", c: "#FFE2C2" },
+  menta:   { nome: "Menta",   c: "#CFF4EE" },
+};
+function notasCSS() {
+  let css = "";
+  for (const [id, n] of Object.entries(NOTAS)) {
+    const light = `--nota:${n.c};--nota-borda:${mix(n.c, "#000000", 0.14)};`;
+    const dark = `--nota:${mix(n.c, "#161D2D", 0.7)};--nota-borda:${mix(n.c, "#161D2D", 0.45)};`;
+    css += `.nota-${id}{${light}}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nota-${id}{${dark}}}:root[data-theme="dark"] .nota-${id}{${dark}}`;
+  }
+  return css;
+}
+const notaClasse = (g) => (g && NOTAS[g.cor] ? ` tem-nota nota-${g.cor}` : "");
 function lerAparencia() { try { return { cor: "azul", modo: "auto", ...JSON.parse(ls.get(APAR_KEY) || "{}") }; } catch { return { cor: "azul", modo: "auto" }; } }
 function aplicarAparencia(a = lerAparencia()) {
   let st = document.getElementById("estilo-cores");
-  if (!st) { st = document.createElement("style"); st.id = "estilo-cores"; st.textContent = aparenciaCSS(); document.head.appendChild(st); }
+  if (!st) { st = document.createElement("style"); st.id = "estilo-cores"; st.textContent = aparenciaCSS() + notasCSS(); document.head.appendChild(st); }
   const root = document.documentElement;
   root.dataset.cor = CORES[a.cor] ? a.cor : "azul";
+  root.dataset.letra = ["grande", "muito"].includes(a.letra) ? a.letra : "normal";
   if (a.modo === "claro") root.dataset.theme = "light"; else if (a.modo === "escuro") root.dataset.theme = "dark"; else if (!IN_CLAUDE) delete root.dataset.theme;
   const fundo = getComputedStyle(root).getPropertyValue("--surface").trim() || "#FFFFFF";
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -467,7 +545,7 @@ async function vaultBlob(id) { // a versão mais recente entre nuvem e aparelho
    professor: o servidor nunca vê a senha real nem a chave do cofre.
    ============================================================ */
 const SUPA = { url: "https://imkikvxszvxucdowyvyl.supabase.co", key: "sb_publishable_QvhyTYiDhp2ZuEsQ8n2ECg_SOnV1c_E" }; // projeto Supabase do professor (chave pública: a proteção vem das regras por linha)
-const APP_VERSAO = "1.6.1";
+const APP_VERSAO = "1.7";
 const TERMOS_VERSAO = "2026-12-03";
 const sync = { on: false, token: null, exp: 0, uid: null, email: null, authPw: null, remoteT: 0, dirty: false, last: 0, err: "", pendingImgs: new Set() };
 const syncEnabled = () => !IN_CLAUDE && !!SUPA.url && !!SUPA.key;
@@ -903,8 +981,8 @@ function grade(g, answers) {
 function exampleData(user) {
   const day = 86400000, now = Date.now();
   const mk = (code, name, keyStr, created) => ({ id: uid(), code, name, subject: "Exemplo para explorar o app", nQ: keyStr.length, nAlt: 5, points: 10, key: keyStr.split("").map((c) => LET.indexOf(c)), created, example: true });
-  const g1 = mk(101, "Exemplo · Ciências 6º ano · Prova 1", "BDACEABDCEBADCEDBACA", now - 40 * day);
-  const g2 = mk(102, "Exemplo · Ciências 6º ano · Prova 2", "CABDEDCABEACBDEBCDAE", now - 12 * day);
+  const g1 = { ...mk(101, "Exemplo · Ciências 6º ano · Prova 1", "BDACEABDCEBADCEDBACA", now - 40 * day), cor: "azul" };
+  const g2 = { ...mk(102, "Exemplo · Ciências 6º ano · Prova 2", "CABDEDCABEACBDEBCDAE", now - 12 * day), cor: "amarelo" };
   const names = ["Ana Clara Souza", "Bruno Lima", "Carlos Eduardo Rocha", "Davi Martins", "Eduarda Ferreira", "Felipe Araújo", "Gabriela Nunes", "Heitor Gomes", "Isabela Ribeiro", "João Pedro Alves", "Larissa Costa", "Mateus Oliveira", "Nicole Barbosa", "Rafael Mendes"];
   let s = 42; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const results = [];
@@ -1787,6 +1865,7 @@ function render() {
   if (S.tab === "gabaritos") S.edit ? renderEditor(v) : renderGabaritos(v);
   else if (S.tab === "corrigir") S.review ? renderReview(v) : S.manual ? renderManual(v) : renderScan(v);
   else if (S.tab === "resultados") renderResults(v);
+  else if (S.tab === "ajuda") renderAjuda(v);
   else renderAccount(v);
 }
 function go(tab) { S.tab = tab; window.scrollTo(0, 0); render(); }
@@ -1800,7 +1879,7 @@ function renderGabaritos(v) {
     ${aviso}
     ${hasEx ? `<div class="note spread"><span>Os itens marcados como <b>exemplo</b> servem para você conhecer o app.</span><button class="btn sm" type="button" id="del-ex">Apagar exemplos</button></div>` : ""}
     <div class="list">${gs.length ? gs.map(gabCard).join("") : `<div class="empty">Nenhum gabarito ainda. Toque em <b>Novo gabarito</b> para cadastrar as respostas certas da sua prova.</div>`}</div>`;
-  $("#new-gab").onclick = () => { if (!podeCriarGabarito()) return assinarModal("gabaritos"); S.edit = { id: null, name: "", subject: "", nQ: 20, nAlt: 5, points: 10, layout: "colunas", key: Array(20).fill(null) }; render(); };
+  $("#new-gab").onclick = () => { if (!podeCriarGabarito()) return assinarModal("gabaritos"); const usadas = new Set(S.data.gabaritos.map((g) => g.cor)); S.edit = { id: null, name: "", subject: "", nQ: 20, nAlt: 5, points: 10, layout: "colunas", cor: Object.keys(NOTAS).find((c) => !usadas.has(c)) || "amarelo", key: Array(20).fill(null) }; render(); };
   const dx = $("#del-ex");
   if (dx) dx.onclick = async () => {
     if (!(await confirmBox("Apagar exemplos?", "Os gabaritos e resultados de exemplo serão removidos. Seus dados não são afetados.", "Apagar exemplos"))) return;
@@ -1808,11 +1887,34 @@ function renderGabaritos(v) {
   };
   v.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => gabAction(b.dataset.act, b.dataset.id)));
 }
+const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+function seletorNotas(atual) {
+  return `<div class="notas" role="radiogroup" aria-label="Cor do gabarito">${[["", "Sem cor"], ...Object.entries(NOTAS).map(([id, n]) => [id, n.nome])].map(([id, nome]) =>
+    `<button type="button" class="notacor${id ? " nota-" + id : ""}" role="radio" data-nota="${id}" aria-checked="${(atual || "") === id}" aria-label="${nome}" title="${nome}">${(atual || "") === id ? ICON_CHECK : id ? "" : "sem"}</button>`).join("")}</div>`;
+}
+function ligarNotas(el, aoEscolher) {
+  el.querySelectorAll("[data-nota]").forEach((b) => (b.onclick = () => {
+    el.querySelectorAll("[data-nota]").forEach((x) => { const on = x === b; x.setAttribute("aria-checked", on); x.innerHTML = on ? ICON_CHECK : x.dataset.nota ? "" : "sem"; });
+    aoEscolher(b.dataset.nota);
+  }));
+}
+function corModal(g) {
+  openModal(`<h2>Cor do gabarito</h2><p class="small muted">A cor ajuda a achar “${esc(g.name)}” na lista e nos Resultados. Ela não muda o cartão-resposta impresso.</p>
+    ${seletorNotas(g.cor)}
+    <div class="actions"><button class="btn primary" type="button" id="cm-ok">Pronto</button></div>`, (el) => {
+    ligarNotas(el, async (cor) => {
+      const i = S.data.gabaritos.findIndex((x) => x.id === g.id); if (i < 0) return;
+      S.data.gabaritos[i] = stamp({ ...S.data.gabaritos[i], cor: cor || undefined });
+      await persist(); render();
+    });
+    el.querySelector("#cm-ok").onclick = closeModal;
+  });
+}
 function gabCard(g) {
   const rs = resultsOf(g.id), avg = rs.length ? rs.reduce((a, r) => a + r.score, 0) / rs.length : null;
   const shown = S.reveal[g.id];
   const keyStr = g.key.map((a, i) => `${i + 1}${LET[a]}`).join(" ");
-  return `<article class="panel">
+  return `<article class="panel${notaClasse(g)}">
     <div class="spread"><div class="stack tight"><h2>${esc(g.name)}</h2><p class="muted small">${esc(g.subject || "Sem descrição")}</p></div>
     <div class="row">${g.example ? `<span class="chip accent">exemplo</span>` : ""}<span class="chip mono">cód. ${g.code}</span></div></div>
     <div class="row small"><span class="chip">${g.nQ} questões</span><span class="chip">${LET[0]}–${LET[g.nAlt - 1]}</span><span class="chip">vale ${fmtNum(g.points)}</span><span class="chip">cartão: ${FORMATOS[formatoDe(g)].nome.toLowerCase()}</span><span class="chip">${rs.length} corrigida${rs.length === 1 ? "" : "s"}${avg !== null ? ` · média ${fmtNum(avg)}` : ""}</span></div>
@@ -1822,6 +1924,7 @@ function gabCard(g) {
       <button class="btn" type="button" data-act="sheet" data-id="${g.id}">${ICON.doc}Cartão-resposta</button>
       <button class="btn quiet" type="button" data-act="reveal" data-id="${g.id}">${shown ? "Ocultar" : "Ver"} respostas</button>
       <button class="btn quiet" type="button" data-act="edit" data-id="${g.id}">Editar</button>
+      <button class="btn quiet" type="button" data-act="cor" data-id="${g.id}">Cor</button>
       <button class="btn quiet" type="button" data-act="del" data-id="${g.id}" style="color:var(--bad)">Excluir</button>
     </div></article>`;
 }
@@ -1831,6 +1934,7 @@ async function gabAction(act, id) {
   if (act === "edit") { S.edit = JSON.parse(JSON.stringify(g)); return render(); }
   if (act === "scan") { S.scanGab = id; return go("corrigir"); }
   if (act === "sheet") return sheetModal(g);
+  if (act === "cor") return corModal(g);
   if (act === "del") {
     const rs = resultsOf(id);
     if (!(await confirmBox("Excluir gabarito?", `“${esc(g.name)}” será apagado${rs.length ? ` junto com ${rs.length} prova${rs.length > 1 ? "s" : ""} corrigida${rs.length > 1 ? "s" : ""}` : ""}. Não dá para desfazer.`, "Excluir"))) return;
@@ -1874,6 +1978,8 @@ function renderEditor(v) {
         <label class="field">Alternativas<select id="ed-na" ${locked ? "disabled" : ""}><option value="4" ${e.nAlt === 4 ? "selected" : ""}>A–D</option><option value="5" ${e.nAlt === 5 ? "selected" : ""}>A–E</option></select></label>
         <label class="field">Valor da prova<input type="number" id="ed-pts" min="0.5" max="1000" step="0.5" value="${e.points}"></label>
       </div>
+      <div class="stack tight"><span style="font-weight:700;font-size:0.9rem">Cor na lista <span class="hint" style="font-weight:400;color:var(--muted)">opcional · não muda o cartão impresso</span></span></div>
+      <div id="ed-notas">${seletorNotas(e.cor)}</div>
       ${locked ? `<p class="small muted">Este gabarito já tem provas corrigidas, então o número de questões e o formato do cartão não podem mudar. Se você alterar respostas, as notas já salvas são recalculadas.</p>` : ""}
     </div>
     <div class="panel">
@@ -1896,6 +2002,8 @@ function renderEditor(v) {
   $("#ed-cancel").onclick = () => { S.edit = null; render(); };
   const previa = () => { const g = { ...e, code: e.code || 1, layout: e.layout }; $("#ed-previa").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(blockSVG(g)); };
   previa();
+  ligarNotas($("#ed-notas"), (cor) => { e.cor = cor || undefined; $("#ed-form").querySelector(".panel").className = "panel" + notaClasse(e); });
+  $("#ed-form").querySelector(".panel").className = "panel" + notaClasse(e);
   v.querySelectorAll("[data-formato]").forEach((b) => (b.onclick = () => {
     e.layout = b.dataset.formato;
     v.querySelectorAll("[data-formato]").forEach((x) => x.setAttribute("aria-checked", x === b));
@@ -1931,11 +2039,11 @@ function renderEditor(v) {
     if (miss >= 0) return toast(`Falta a resposta da questão ${miss + 1}.`);
     if (e.id) {
       const i = S.data.gabaritos.findIndex((x) => x.id === e.id);
-      S.data.gabaritos[i] = stamp({ ...S.data.gabaritos[i], name: e.name.trim(), subject: e.subject.trim(), nQ: e.nQ, nAlt: e.nAlt, points: e.points, key: e.key.slice(), layout: e.layout || "colunas" });
+      S.data.gabaritos[i] = stamp({ ...S.data.gabaritos[i], name: e.name.trim(), subject: e.subject.trim(), nQ: e.nQ, nAlt: e.nAlt, points: e.points, key: e.key.slice(), layout: e.layout || "colunas", cor: e.cor || undefined });
       const g = S.data.gabaritos[i];
       for (const r of resultsOf(g.id)) stamp(Object.assign(r, grade(g, r.answers)));
     } else {
-      S.data.gabaritos.unshift(stamp({ id: uid(), code: newCode(), name: e.name.trim(), subject: e.subject.trim(), nQ: e.nQ, nAlt: e.nAlt, points: e.points, key: e.key.slice(), layout: e.layout || "colunas", created: Date.now() }));
+      S.data.gabaritos.unshift(stamp({ id: uid(), code: newCode(), name: e.name.trim(), subject: e.subject.trim(), nQ: e.nQ, nAlt: e.nAlt, points: e.points, key: e.key.slice(), layout: e.layout || "colunas", cor: e.cor || undefined, created: Date.now() }));
     }
     await persist(); S.edit = null; toast("Gabarito salvo"); render();
   };
@@ -2285,18 +2393,18 @@ function evolutionData(turma) {
     return { g, n: rs.length, avg10: rs.reduce((a, r) => a + (r.score / g.points) * 10, 0) / rs.length, date: Math.min(...rs.map((r) => r.created)) };
   }).filter(Boolean).sort((a, b) => a.date - b.date);
 }
-function evolutionChart(pts) {
+function evolutionChart(pts, rotulo = "média") {
   const W = chartWidth(), H = 220, left = 30, right = W - 24, top = 24, base = H - 30;
   const sx = (i) => left + 16 + (i / Math.max(1, pts.length - 1)) * (right - left - 32), sy = (v) => base - (v / 10) * (base - top);
   const line = pts.map((p, i) => `${sx(i)} ${sy(p.avg10)}`).join("L");
-  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Média da turma em cada prova, na escala de 0 a 10">`;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${rotulo === "média" ? "Média da turma" : "Nota do aluno"} em cada prova, na escala de 0 a 10">`;
   for (const t of [0, 2, 4, 6, 8, 10]) s += `<line x1="${left}" x2="${right}" y1="${sy(t)}" y2="${sy(t)}" stroke="var(--grid)" stroke-width="1"/><text x="${left - 6}" y="${sy(t) + 4}" text-anchor="end">${t}</text>`;
   s += `<path d="M${line}L${sx(pts.length - 1)} ${base}L${sx(0)} ${base}Z" fill="var(--accent)" opacity="0.1"/>`;
   s += `<path d="M${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   pts.forEach((p, i) => {
     s += `<circle cx="${sx(i)}" cy="${sy(p.avg10)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
     s += `<text x="${sx(i)}" y="${base + 18}" text-anchor="middle">P${i + 1}</text>`;
-    s += `<circle class="hit" cx="${sx(i)}" cy="${sy(p.avg10)}" r="18" data-tip="P${i + 1} · ${esc(p.g.name)} (${fmtShort(p.date)}): média ${fmtNum(p.avg10)} de 10 · ${p.n} prova${p.n > 1 ? "s" : ""}"/>`;
+    s += `<circle class="hit" cx="${sx(i)}" cy="${sy(p.avg10)}" r="18" data-tip="P${i + 1} · ${esc(p.g.name)} (${fmtShort(p.date)}): ${rotulo} ${fmtNum(p.avg10)} de 10${rotulo === "média" ? ` · ${p.n} prova${p.n > 1 ? "s" : ""}` : ""}"/>`;
   });
   const last = pts[pts.length - 1];
   s += `<text x="${sx(pts.length - 1)}" y="${sy(last.avg10) - 12}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${fmtNum(last.avg10)}</text>`;
@@ -2316,63 +2424,294 @@ async function exportChart(id, filename) {
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   if (await saveFile(filename, blob)) toast("Gráfico pronto");
 }
+function porQuestao(rs, g) { // quantos marcaram cada alternativa, em branco e anuladas
+  return g.key.map((k, i) => {
+    const alt = Array(g.nAlt).fill(0); let branco = 0, anulada = 0;
+    for (const r of rs) { const a = r.answers[i]; if (a === null || a === undefined) branco++; else if (a === -1) anulada++; else if (a < g.nAlt) alt[a]++; }
+    const n = rs.length || 1, certas = alt[k] || 0;
+    let errada = -1; alt.forEach((c, a) => { if (a !== k && c > 0 && (errada < 0 || c > alt[errada])) errada = a; });
+    return { i, k, alt, branco, anulada, certas, p: certas / n, errada, nErrada: errada >= 0 ? alt[errada] : 0 };
+  });
+}
+function questoesChart(pq) {
+  const n = pq.length, left = 42, top = 16, H = 230, base = H - 30;
+  const W = Math.max(chartWidth(), left + n * 12 + 12), right = W - 8, slot = (right - left) / n, bw = Math.max(4, Math.min(22, slot - 3));
+  const sy = (v) => base - v * (base - top);
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Porcentagem da turma que acertou cada questão">`;
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) s += `<line x1="${left}" x2="${right}" y1="${sy(t)}" y2="${sy(t)}" stroke="var(--grid)" stroke-width="1"/><text x="${left - 6}" y="${sy(t) + 4}" text-anchor="end">${t * 100}%</text>`;
+  pq.forEach((q, i) => {
+    const x = left + i * slot + (slot - bw) / 2;
+    if (q.p > 0) s += `<path d="${colPath(x, base, bw, sy(q.p), 4)}" fill="${q.p < 0.5 ? "var(--bad)" : "var(--accent)"}"/>`;
+    s += `<rect class="hit" x="${left + i * slot}" y="${top}" width="${slot}" height="${base - top}" data-tip="Questão ${i + 1}: ${Math.round(q.p * 100)}% acertaram (${q.certas} aluno${q.certas === 1 ? "" : "s"}) · resposta ${LET[q.k]}"/>`;
+  });
+  s += `<line x1="${left}" x2="${right}" y1="${sy(0.5)}" y2="${sy(0.5)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  s += `<line x1="${left}" x2="${right}" y1="${base}" y2="${base}" stroke="var(--line-strong)" stroke-width="1"/>`;
+  const every = Math.max(1, Math.ceil(26 / slot));
+  pq.forEach((q, i) => { if (i % every === 0 || (i === n - 1 && (i % every) * slot >= 26)) s += `<text x="${left + i * slot + slot / 2}" y="${base + 18}" text-anchor="middle">${i + 1}</text>`; });
+  return s + `</svg>`;
+}
+function alternativasChart(pq, g, nAlunos) {
+  const W = chartWidth(), left = 40, right = W - 6, rowH = 26, top = 4, H = top + pq.length * rowH + 2, total = nAlunos || 1;
+  const sx = (v) => left + (v / total) * (right - left);
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Alternativas marcadas pela turma em cada questão">`;
+  pq.forEach((q, i) => {
+    const y = top + i * rowH, bh = 18, by = y + (rowH - bh) / 2;
+    s += `<text x="${left - 8}" y="${by + 13}" text-anchor="end" style="fill:var(--ink)">${String(i + 1).padStart(2, "0")}</text>`;
+    const segs = [[q.k, q.alt[q.k]], ...q.alt.map((c, a) => [a, c]).filter(([a]) => a !== q.k)];
+    if (q.branco + q.anulada) segs.push(["b", q.branco + q.anulada]);
+    let acc = 0;
+    for (const [a, c] of segs) {
+      if (!c) continue;
+      const x0 = sx(acc) + (acc ? 1 : 0), x1 = sx(acc + c) - 1, w = Math.max(1, x1 - x0); acc += c;
+      const pct = Math.round((c / total) * 100);
+      const tip = a === "b" ? `Questão ${i + 1}: ${c} em branco ou anulada${c === 1 ? "" : "s"} (${pct}%)` : `Questão ${i + 1} · alternativa ${LET[a]}${a === q.k ? " (certa)" : ""}: ${c} aluno${c === 1 ? "" : "s"} (${pct}%)`;
+      if (a === "b") s += `<rect x="${x0 + 0.75}" y="${by + 0.75}" width="${Math.max(0, w - 1.5)}" height="${bh - 1.5}" rx="4" fill="none" stroke="var(--line-strong)" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      else s += `<rect x="${x0}" y="${by}" width="${w}" height="${bh}" rx="4" fill="${a === q.k ? "var(--ok)" : "var(--bad-soft)"}"/>`;
+      if (a !== "b" && w >= 16) s += `<text x="${x0 + w / 2}" y="${by + 13}" text-anchor="middle" style="fill:${a === q.k ? "var(--surface)" : "var(--ink)"};font-weight:700">${LET[a]}</text>`;
+      s += `<rect class="hit" x="${x0}" y="${y}" width="${w}" height="${rowH}" data-tip="${esc(tip)}"/>`;
+    }
+  });
+  return s + `</svg>`;
+}
+function barrasChart(linhas, max, rotulo) { // barras horizontais simples: [{nome, valor, tip}]
+  const W = chartWidth(), labelW = Math.min(150, W * 0.36), x0 = labelW + 8, x1 = W - 40, rowH = 30, top = 24, H = top + linhas.length * rowH + 4;
+  const sx = (v) => x0 + (v / max) * (x1 - x0), short = (n) => (n.length > 20 ? n.slice(0, 19) + "…" : n);
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(rotulo)}">`;
+  for (const t of niceTicks(max).filter((t) => t <= max)) s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${top - 4}" y2="${H - 2}" stroke="var(--grid)" stroke-width="1"/><text x="${sx(t)}" y="${top - 9}" text-anchor="middle">${tickLabel(t)}</text>`;
+  linhas.forEach((l, i) => {
+    const y = top + i * rowH, bh = 18, by = y + (rowH - bh) / 2, ty = y + rowH / 2 + 4;
+    s += `<text x="${labelW}" y="${ty}" text-anchor="end" style="fill:var(--ink)">${esc(short(l.nome))}</text>`;
+    s += `<path d="${barPath(x0, by, sx(l.valor), bh, 4)}" fill="var(--accent)"/>`;
+    s += `<text x="${sx(l.valor) + 6}" y="${ty}" style="fill:var(--ink);font-weight:700">${fmtNum(l.valor)}</text>`;
+    s += `<rect class="hit" x="0" y="${y}" width="${W}" height="${rowH}" data-tip="${esc(l.tip)}"/>`;
+  });
+  return s + `</svg>`;
+}
+const normNome = (n) => String(n || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+function evolucaoAluno(nome) {
+  const k = normNome(nome);
+  return S.data.gabaritos.map((g) => {
+    const r = resultsOf(g.id).filter((x) => normNome(x.student) === k).sort((a, b) => b.created - a.created)[0];
+    return r ? { g, n: 1, avg10: (r.score / g.points) * 10, date: r.created } : null;
+  }).filter(Boolean).sort((a, b) => a.date - b.date);
+}
+const notaMinima = () => { const v = S.data.prefs && S.data.prefs.notaMin; return typeof v === "number" && v >= 0 && v <= 10 ? v : 6; };
+const ICG = {
+  alunos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h14M4 10h10M4 15h16M4 20h7"/></svg>`,
+  faixas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20v-5M10 20V8M15 20v-9M20 20v-4M3 20h18"/></svg>`,
+  pizza: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 6.2"/></svg>`,
+  aprov: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>`,
+  questoes: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V9M8 20V5M12 20v-8M16 20V7M20 20v-5"/></svg>`,
+  alternativas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="5" rx="2"/><rect x="3" y="14" width="18" height="5" rx="2"/><path d="M10 5v5M15 14v5"/></svg>`,
+  turmas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M11 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5"/></svg>`,
+  evolucao: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18l6-6 4 3 8-8M3 21h18"/></svg>`,
+  aluno: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21c1.3-3.5 3.8-5 7-5s5.7 1.5 7 5"/></svg>`,
+};
 function renderResults(v) {
-  const gs = S.data.gabaritos.filter((g) => resultsOf(g.id).length);
+  const gs = S.data.gabaritos.filter((g) => resultsOf(g.id).length)
+    .map((g) => ({ g, ult: Math.max(...resultsOf(g.id).map((r) => r.created || 0)) })).sort((a, b) => b.ult - a.ult).map((x) => x.g);
   if (!gs.length) {
     v.innerHTML = `<h1>Resultados</h1><div class="empty">Nenhuma prova corrigida ainda. As notas e os gráficos aparecem aqui depois que você salvar uma correção.<br><br><button class="btn primary" type="button" id="rs-go">${ICON.cam}Corrigir uma prova</button></div>`;
     $("#rs-go").onclick = () => go("corrigir"); return;
   }
   if (!gs.find((g) => g.id === S.resGab)) S.resGab = gs[0].id;
+  S.resSec = S.resSec || "resumo"; S.resChart = S.resChart || "alunos";
   const g = gabById(S.resGab), all = resultsOf(g.id);
   const ts = [...new Set(all.map((r) => r.turma).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   if (S.resTurma && !ts.includes(S.resTurma)) S.resTurma = "";
   const rs = all.filter((r) => !S.resTurma || r.turma === S.resTurma).sort((a, b) => a.student.localeCompare(b.student, "pt-BR"));
   const scores = rs.map((r) => r.score), avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-  const perQ = g.key.map((k, i) => rs.filter((r) => r.answers[i] === k).length / rs.length);
+  const nm = notaMinima(), min = Math.round((nm / 10) * g.points * 10) / 10;
+  const acima = rs.filter((r) => r.score >= min), abaixo = rs.filter((r) => r.score < min).sort((a, b) => a.score - b.score);
+  const pq = porQuestao(rs, g), pct = avg / g.points;
   const evo = evolutionData(S.resTurma), label = S.resTurma || "todas as turmas";
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  const alunoBtn = (r, extra = "") => `<button type="button" class="aluno" data-id="${r.id}"><span class="nome">${esc(r.student)}${r.turma && !S.resTurma ? ` <span class="small muted" style="font-weight:400">· ${esc(r.turma)}</span>` : ""}</span><span class="small muted">${r.correct}/${g.nQ}</span><span class="nota">${fmtNum(r.score)}</span>${extra}</button>`;
+  const sec = S.resSec;
+  let corpo = "";
+  if (sec === "resumo") {
+    const tipo = pct >= 0.7 ? "bom" : pct >= 0.5 ? "medio" : "fraco";
+    const titulo = { bom: "A turma foi bem", medio: "A turma foi razoável", fraco: "A turma precisa de reforço" }[tipo];
+    const icone = { bom: `<path d="M6 12.5l4 4 8-9"/>`, medio: `<path d="M6 12h12"/>`, fraco: `<path d="M12 7v6M12 17h.01"/>` }[tipo];
+    const pa = rs.length ? acima.length / rs.length : 0;
+    const dif = pq.filter((q) => q.p < 0.5).sort((a, b) => a.p - b.p).slice(0, 3), facil = pq.slice().sort((a, b) => b.p - a.p)[0];
+    corpo = `<div class="panel"><div class="veredito ${tipo}"><span class="sinal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">${icone}</svg></span>
+        <div class="stack tight"><h2>${titulo}</h2><p>A média foi <b>${fmtNum(avg)}</b> de ${fmtNum(g.points)}. <b>${acima.length} de ${rs.length}</b> aluno${rs.length === 1 ? "" : "s"} (${Math.round(pa * 100)}%) tiraram ${fmtNum(min)} ou mais.</p></div></div>
+        <div class="medidor" role="img" aria-label="${acima.length} com a nota mínima ou mais, ${abaixo.length} abaixo">${acima.length ? `<i style="width:${pa * 100}%;background:var(--ok)"></i>` : ""}${abaixo.length ? `<i style="flex:1;background:var(--bad)"></i>` : ""}</div>
+        <div class="legend"><span><i style="background:var(--ok)"></i>${fmtNum(min)} ou mais: <b>${acima.length}</b></span><span><i style="background:var(--bad)"></i>Abaixo de ${fmtNum(min)}: <b>${abaixo.length}</b></span></div></div>
+      <div class="stats">
+        <div class="stat"><b>${rs.length}</b><span>provas corrigidas</span></div>
+        <div class="stat"><b>${fmtNum(avg)}</b><span>média (de ${fmtNum(g.points)})</span></div>
+        <div class="stat"><b>${fmtNum(Math.max(...scores))}</b><span>maior nota</span></div>
+        <div class="stat"><b>${fmtNum(Math.min(...scores))}</b><span>menor nota</span></div>
+      </div>
+      <div class="panel"><div class="spread"><h3>Precisam de atenção</h3><span class="chip ${abaixo.length ? "bad" : "ok"}">${plural(abaixo.length, "aluno", "alunos")}</span></div>
+        ${abaixo.length ? `<p class="small muted">Ficaram abaixo de ${fmtNum(min)}. Toque no nome para ver o cartão.</p><div class="alunos-lista">${abaixo.map((r) => alunoBtn(r)).join("")}</div>` : `<p>Ninguém ficou abaixo de ${fmtNum(min)}. Todos atingiram a nota mínima.</p>`}</div>
+      <div class="panel"><h3>Questões para revisar em aula</h3>
+        ${dif.length ? `<ul class="tips">${dif.map((q) => `<li><b>Questão ${q.i + 1}</b>: só ${Math.round(q.p * 100)}% acertaram (certa: ${LET[q.k]}).${q.errada >= 0 ? ` A mais marcada errada foi <b>${LET[q.errada]}</b> (${plural(q.nErrada, "aluno", "alunos")}).` : ""}</li>`).join("")}</ul>` : `<p>Nenhuma questão ficou com menos da metade de acertos.</p>`}
+        ${facil ? `<p class="small muted">A mais fácil foi a questão ${facil.i + 1}: ${Math.round(facil.p * 100)}% acertaram.</p>` : ""}</div>
+      <div class="panel"><h3>Nota mínima para passar</h3><p class="small muted">Usada no resumo e nos gráficos. Vale para todas as provas, na escala de 0 a 10${g.points !== 10 ? ` (nesta prova, que vale ${fmtNum(g.points)}, isso dá ${fmtNum(min)})` : ""}.</p>
+        <div class="row"><input type="number" id="rs-min" min="0" max="10" step="0.5" value="${nm}" style="max-width:120px" aria-label="Nota mínima de 0 a 10"><span class="muted">de 10</span></div></div>`;
+  } else if (sec === "alunos") {
+    const ord = S.resOrd === "nota" ? rs.slice().sort((a, b) => b.score - a.score || a.student.localeCompare(b.student, "pt-BR")) : rs;
+    corpo = `<div class="panel"><div class="spread"><h3>${plural(rs.length, "aluno", "alunos")}</h3><div class="seg" role="group" aria-label="Ordem" style="min-width:230px"><button type="button" data-ord="nome" aria-pressed="${S.resOrd !== "nota"}">Por nome</button><button type="button" data-ord="nota" aria-pressed="${S.resOrd === "nota"}">Por nota</button></div></div>
+      <p class="small muted">Toque num aluno para ver o cartão lido e as respostas. Em vermelho, quem ficou abaixo de ${fmtNum(min)}.</p>
+      <div class="alunos-lista">${ord.map((r) => alunoBtn(r, `<span class="chip ${r.score >= min ? "ok" : "bad"}">${r.score >= min ? "ok" : "atenção"}</span>`)).join("")}</div></div>`;
+  } else if (sec === "questoes") {
+    const lista = S.resQOrd === "dificeis" ? pq.slice().sort((a, b) => a.p - b.p || a.i - b.i) : pq;
+    corpo = `<div class="panel"><div class="spread"><h3>Acertos por questão</h3><div class="seg" role="group" aria-label="Ordem" style="min-width:250px"><button type="button" data-qord="ordem" aria-pressed="${S.resQOrd !== "dificeis"}">Na ordem</button><button type="button" data-qord="dificeis" aria-pressed="${S.resQOrd === "dificeis"}">Difíceis primeiro</button></div></div>
+      <p class="small muted">Em vermelho, questões que menos da metade da turma acertou: bons pontos para revisar.</p>
+      <div class="questoes">${lista.map((q) => `<div class="questao ${q.p < 0.5 ? "dificil" : ""}"><span class="qn">Q${String(q.i + 1).padStart(2, "0")}</span><div class="barra" role="img" aria-label="${Math.round(q.p * 100)}% de acerto"><i style="width:${q.p * 100}%"></i></div><span class="pct">${Math.round(q.p * 100)}%</span>
+        <span class="det">Certa: <b>${LET[q.k]}</b>${q.errada >= 0 ? ` · errada mais marcada: <b>${LET[q.errada]}</b> (${q.nErrada})` : ""}${q.branco + q.anulada ? ` · ${q.branco + q.anulada} em branco/anulada${q.branco + q.anulada === 1 ? "" : "s"}` : ""}</span></div>`).join("")}</div></div>`;
+  } else {
+    const turmasDados = (() => { const m = new Map(); for (const r of all) { const t = r.turma || "Sem turma"; if (!m.has(t)) m.set(t, []); m.get(t).push(r); } return [...m].map(([t, xs]) => ({ nome: t, valor: Math.round((xs.reduce((a, r) => a + r.score, 0) / xs.length) * 10) / 10, n: xs.length })).sort((a, b) => b.valor - a.valor); })();
+    const nomes = [...new Map(S.data.results.map((r) => [normNome(r.student), r.student])).values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    if (!S.resAluno || !nomes.some((n) => normNome(n) === normNome(S.resAluno))) S.resAluno = (rs[0] && rs[0].student) || nomes[0];
+    const evoA = evolucaoAluno(S.resAluno);
+    const G = {
+      alunos: { nome: "Nota de cada aluno", desc: `Da maior para a menor. A linha tracejada marca a média (${fmtNum(avg)}).`, html: () => studentsChart(rs, g, avg) },
+      faixas: { nome: "Faixas de nota", desc: "Quantos alunos ficaram em cada faixa de nota. Toque numa coluna para ver o número.", html: () => histChart(rs, g) },
+      pizza: { nome: "Pizza", desc: S.pieMode === "respostas" ? "Todas as respostas dadas pela turma nesta prova." : "Quantos alunos ficaram em cada faixa de nota.", html: () => pieChart(pieData(rs, g, S.pieMode)),
+        extra: `<div class="seg" role="group" aria-label="O que o gráfico mostra" style="max-width:360px"><button type="button" id="pz-faixas" aria-pressed="${S.pieMode !== "respostas"}">Notas por faixa</button><button type="button" id="pz-resp" aria-pressed="${S.pieMode === "respostas"}">Tipo de resposta</button></div>` },
+      aprov: { nome: "Acima × abaixo da mínima", desc: `Quantos alunos tiraram ${fmtNum(min)} ou mais (nota mínima de ${fmtNum(nm)} em 10).`, html: () => pieChart({ unit: ["aluno", "alunos"], slices: [{ label: `${fmtNum(min)} ou mais`, value: acima.length, color: "var(--ok)" }, { label: `Abaixo de ${fmtNum(min)}`, value: abaixo.length, color: "var(--bad)" }] }) },
+      questoes: { nome: "Acertos por questão", desc: "Quanto da turma acertou cada questão. A linha tracejada marca 50%; em vermelho, as que ficaram abaixo.", html: () => questoesChart(pq) },
+      alternativas: { nome: "Alternativas marcadas", desc: "O que a turma marcou em cada questão. Verde é a resposta certa; as outras letras são as erradas; tracejado é em branco ou anulada.", html: () => alternativasChart(pq, g, rs.length) },
+      turmas: { nome: "Comparar turmas", desc: `Média de cada turma nesta prova (de ${fmtNum(g.points)}).`, off: turmasDados.length < 2 ? "Aparece quando esta prova tiver alunos de pelo menos duas turmas." : "",
+        html: () => barrasChart(turmasDados.map((t) => ({ ...t, tip: `${t.nome}: média ${fmtNum(t.valor)} · ${t.n} prova${t.n > 1 ? "s" : ""}` })), g.points, "Média de cada turma") },
+      evolucao: { nome: "Evolução da turma", desc: `Média de ${esc(label)} em cada prova, convertida para 0 a 10.`, off: evo.length < 2 ? "Aparece quando a turma tiver pelo menos duas provas corrigidas." : "",
+        html: () => evolutionChart(evo) + `<div class="keylist">${evo.map((p, i) => `<span><b>P${i + 1}</b> ${esc(p.g.name)} · ${fmtShort(p.date)}</span>`).join("")}</div>` },
+      aluno: { nome: "Evolução de um aluno", desc: "Nota do aluno em cada prova, convertida para 0 a 10. O aluno é reconhecido pelo nome digitado na correção.",
+        extra: `<label class="field">Aluno<select id="rs-aluno">${nomes.map((n) => `<option ${normNome(n) === normNome(S.resAluno) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`,
+        html: () => evoA.length > 1 ? evolutionChart(evoA, "nota") + `<div class="keylist">${evoA.map((p, i) => `<span><b>P${i + 1}</b> ${esc(p.g.name)} · ${fmtShort(p.date)}</span>`).join("")}</div>` : `<p class="small muted">${esc(S.resAluno)} tem ${evoA.length} prova corrigida. O gráfico aparece a partir de duas.</p>`, semExport: evoA.length < 2 },
+    };
+    if (!G[S.resChart] || G[S.resChart].off) S.resChart = "alunos";
+    const c = G[S.resChart], titulo = `${c.nome} · ${S.resChart === "aluno" ? S.resAluno : g.name + " · " + label}`;
+    corpo = `<div class="panel"><h3>Escolha o gráfico</h3><div class="graficos">${Object.entries(G).map(([id, x]) => `<button type="button" class="graf" data-graf="${id}" aria-pressed="${id === S.resChart}" ${x.off ? `disabled title="${esc(x.off)}"` : ""}>${ICG[id]}${x.nome}</button>`).join("")}</div>
+        ${Object.values(G).some((x) => x.off) ? `<p class="small muted">${Object.values(G).filter((x) => x.off).map((x) => `<b>${x.nome}:</b> ${x.off}`).join(" ")}</p>` : ""}</div>
+      <div class="panel"><div class="spread"><div class="stack tight"><h3>${c.nome}</h3><p class="small muted">${c.desc}</p></div>${c.semExport ? "" : `<button class="btn sm" type="button" data-exp="ch-${S.resChart}">Baixar gráfico</button>`}</div>
+        ${c.extra || ""}
+        <div class="chart" id="ch-${S.resChart}" data-title="${esc(titulo)}">${c.html()}</div></div>`;
+  }
   v.innerHTML = `<div class="spread"><h1>Resultados</h1><button class="btn sm" type="button" id="rs-csv">Exportar planilha</button></div>
-    <div class="filters">
-      <label class="field">Prova<select id="rs-gab">${gs.map((x) => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
-      <label class="field">Turma<select id="rs-turma"><option value="">Todas as turmas</option>${ts.map((t) => `<option value="${esc(t)}" ${t === S.resTurma ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-    </div>
-    <div class="stats">
-      <div class="stat"><b>${rs.length}</b><span>provas corrigidas</span></div>
-      <div class="stat"><b>${fmtNum(avg)}</b><span>média (de ${fmtNum(g.points)})</span></div>
-      <div class="stat"><b>${fmtNum(Math.max(...scores))}</b><span>maior nota</span></div>
-      <div class="stat"><b>${fmtNum(Math.min(...scores))}</b><span>menor nota</span></div>
-    </div>
-    <div class="panel"><div class="spread"><div class="stack tight"><h3>Notas da turma</h3><p class="small muted">Da maior para a menor. A linha tracejada marca a média (${fmtNum(avg)}).</p></div><button class="btn sm" type="button" data-exp="ch-alunos">Baixar gráfico</button></div>
-      <div class="chart" id="ch-alunos" data-title="Notas · ${esc(g.name)} · ${esc(label)}">${studentsChart(rs, g, avg)}</div></div>
-    <div class="panel"><div class="spread"><div class="stack tight"><h3>Distribuição das notas</h3><p class="small muted">Quantos alunos ficaram em cada faixa de nota. Toque numa coluna para ver o número.</p></div><button class="btn sm" type="button" data-exp="ch-dist">Baixar gráfico</button></div>
-      <div class="chart" id="ch-dist" data-title="Distribuição das notas · ${esc(g.name)} · ${esc(label)}">${histChart(rs, g)}</div></div>
-    <div class="panel"><div class="spread"><div class="stack tight"><h3>Gráfico de pizza</h3><p class="small muted">${S.pieMode === "respostas" ? "Todas as respostas dadas pela turma nesta prova." : "Quantos alunos ficaram em cada faixa de nota."} Toque numa fatia para ver o número.</p></div><button class="btn sm" type="button" data-exp="ch-pizza">Baixar gráfico</button></div>
-      <div class="seg" role="group" aria-label="O que o gráfico mostra" style="max-width:360px"><button type="button" id="pz-faixas" aria-pressed="${S.pieMode !== "respostas"}">Notas por faixa</button><button type="button" id="pz-resp" aria-pressed="${S.pieMode === "respostas"}">Tipo de resposta</button></div>
-      <div class="chart" id="ch-pizza" data-title="${S.pieMode === "respostas" ? "Respostas" : "Notas por faixa"} · ${esc(g.name)} · ${esc(label)}">${pieChart(pieData(rs, g, S.pieMode))}</div></div>
-    <div class="panel"><div class="spread"><div class="stack tight"><h3>Evolução da turma</h3><p class="small muted">Média de ${esc(label)} em cada prova, convertida para 0 a 10.</p></div>${evo.length > 1 ? `<button class="btn sm" type="button" data-exp="ch-evo">Baixar gráfico</button>` : ""}</div>
-      ${evo.length > 1 ? `<div class="chart" id="ch-evo" data-title="Evolução · ${esc(label)}">${evolutionChart(evo)}</div><div class="keylist">${evo.map((p, i) => `<span><b>P${i + 1}</b> ${esc(p.g.name)} · ${fmtShort(p.date)}</span>`).join("")}</div>` : `<p class="small muted">O gráfico aparece quando a turma tiver pelo menos duas provas corrigidas.</p>`}</div>
-    <div class="panel"><div class="stack tight"><h3>Provas corrigidas</h3><p class="small muted">Toque num aluno para ver o cartão lido e as respostas.</p></div><div class="table-wrap"><table>
-      <thead><tr><th>Aluno</th><th>Turma</th><th class="num">Acertos</th><th class="num">Nota</th><th class="num">Data</th></tr></thead>
-      <tbody>${rs.map((r) => `<tr class="click" data-id="${r.id}" tabindex="0"><td>${esc(r.student)}</td><td class="muted">${esc(r.turma || "–")}</td><td class="num">${r.correct}/${g.nQ}</td><td class="num"><b>${fmtNum(r.score)}</b></td><td class="num muted">${fmtDate(r.created)}</td></tr>`).join("")}</tbody>
-    </table></div></div>
-    <div class="panel"><div class="stack tight"><h3>Acertos por questão</h3><p class="small muted">Em vermelho, questões que menos da metade acertou: bons pontos para revisar em aula.</p></div>
-      <div class="qbars">${perQ.map((p, i) => `<div class="qbar ${p < 0.5 ? "low" : ""}" data-tip="Questão ${i + 1}: ${Math.round(p * 100)}% de acerto (resposta ${LET[g.key[i]]})"><b>${String(i + 1).padStart(2, "0")}</b> ${Math.round(p * 100)}%<div class="fill" style="width:${Math.round(p * 100)}%"></div></div>`).join("")}</div></div>`;
-  $("#rs-gab").onchange = (e) => { S.resGab = e.target.value; render(); };
-  $("#rs-turma").onchange = (e) => { S.resTurma = e.target.value; render(); };
+    <div class="stack tight"><span class="eyebrow">Escolha a prova</span><div class="provas" role="group" aria-label="Prova">${gs.map((x) => { const xs = resultsOf(x.id), m = xs.reduce((a, r) => a + r.score, 0) / xs.length;
+      return `<button type="button" class="provacard${notaClasse(x)}" data-gab="${x.id}" aria-pressed="${x.id === g.id}"><b>${esc(x.name)}</b><span>${plural(xs.length, "corrigida", "corrigidas")} · média ${fmtNum(m)} de ${fmtNum(x.points)}</span><span>última em ${fmtShort(Math.max(...xs.map((r) => r.created || 0)))}</span></button>`; }).join("")}</div></div>
+    ${ts.length ? `<div class="stack tight"><span class="eyebrow">Turma</span><div class="turmas" role="group" aria-label="Turma"><button type="button" data-turma="" aria-pressed="${!S.resTurma}">Todas</button>${ts.map((t) => `<button type="button" data-turma="${esc(t)}" aria-pressed="${t === S.resTurma}">${esc(t)}</button>`).join("")}</div></div>` : ""}
+    <div class="secoes" role="group" aria-label="O que ver">${[["resumo", "Resumo"], ["alunos", "Alunos"], ["questoes", "Questões"], ["graficos", "Gráficos"]].map(([id, n]) => `<button type="button" data-sec="${id}" aria-pressed="${sec === id}">${n}</button>`).join("")}</div>
+    ${corpo}`;
   const keepScroll = (fn) => () => { const y = window.scrollY; fn(); render(); window.scrollTo(0, y); };
-  $("#pz-faixas").onclick = keepScroll(() => (S.pieMode = "faixas"));
-  $("#pz-resp").onclick = keepScroll(() => (S.pieMode = "respostas"));
-  v.querySelectorAll("[data-exp]").forEach((b) => (b.onclick = () => exportChart(b.dataset.exp, `grafico-${b.dataset.exp.slice(3)}-${slug(g.name)}.png`)));
+  v.querySelectorAll("[data-gab]").forEach((b) => (b.onclick = keepScroll(() => (S.resGab = b.dataset.gab))));
+  v.querySelectorAll("[data-turma]").forEach((b) => (b.onclick = keepScroll(() => (S.resTurma = b.dataset.turma))));
+  v.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = keepScroll(() => (S.resSec = b.dataset.sec))));
+  v.querySelectorAll("[data-ord]").forEach((b) => (b.onclick = keepScroll(() => (S.resOrd = b.dataset.ord))));
+  v.querySelectorAll("[data-qord]").forEach((b) => (b.onclick = keepScroll(() => (S.resQOrd = b.dataset.qord))));
+  v.querySelectorAll("[data-graf]").forEach((b) => (b.onclick = keepScroll(() => (S.resChart = b.dataset.graf))));
+  const pf = $("#pz-faixas"); if (pf) { pf.onclick = keepScroll(() => (S.pieMode = "faixas")); $("#pz-resp").onclick = keepScroll(() => (S.pieMode = "respostas")); }
+  const sa = $("#rs-aluno"); if (sa) sa.onchange = keepScroll(() => (S.resAluno = sa.value));
+  const mi = $("#rs-min"); if (mi) mi.onchange = async () => {
+    const x = Math.max(0, Math.min(10, parseFloat(String(mi.value).replace(",", ".")) || 0));
+    S.data.prefs = { ...(S.data.prefs || {}), notaMin: x }; await persist(); keepScroll(() => {})(); toast("Nota mínima salva");
+  };
+  v.querySelectorAll("[data-exp]").forEach((b) => (b.onclick = () => exportChart(b.dataset.exp, `grafico-${b.dataset.exp.slice(3)}-${slug(S.resChart === "aluno" && S.resSec === "graficos" ? S.resAluno : g.name)}.png`)));
   const open = (id) => { const r = S.data.results.find((x) => x.id === id); S.review = { gabId: r.gabId, answers: r.answers.slice(), doubt: r.answers.map(() => false), rect: null, student: r.student, turma: r.turma || "", resultId: r.id, created: r.created, example: r.example }; go("corrigir"); };
-  v.querySelectorAll("tr.click").forEach((tr) => { tr.onclick = () => open(tr.dataset.id); tr.onkeydown = (e) => { if (e.key === "Enter") open(tr.dataset.id); }; });
+  v.querySelectorAll(".aluno[data-id]").forEach((b) => (b.onclick = () => open(b.dataset.id)));
   $("#rs-csv").onclick = () => {
-    const head = ["Aluno", "Turma", "Acertos", "Nota", "Data", ...g.key.map((_, i) => `Q${i + 1}`)];
-    const lines = [head, ...rs.map((r) => [r.student, r.turma || "", r.correct, fmtNum(r.score), fmtDate(r.created), ...r.answers.map(letter)])];
+    const head = ["Aluno", "Turma", "Acertos", "Nota", "Situação", "Data", ...g.key.map((_, i) => `Q${i + 1}`)];
+    const lines = [head, ...rs.map((r) => [r.student, r.turma || "", r.correct, fmtNum(r.score), r.score >= min ? "ok" : "abaixo da mínima", fmtDate(r.created), ...r.answers.map(letter)])];
     const csv = "﻿" + lines.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
     saveFile(`notas-${slug(g.name)}${S.resTurma ? "-" + slug(S.resTurma) : ""}.csv`, csv).then((ok) => ok && toast("Planilha pronta"));
   };
 }
 let resizeT, lastW = 0;
 window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { const w = $("#view").clientWidth; if (S.key && S.tab === "resultados" && w !== lastW) { lastW = w; render(); } }, 200); });
+
+/* ---------- Como usar ---------- */
+function seletorLetra() {
+  const a = lerAparencia().letra || "normal";
+  return `<div class="seg tres" role="group" aria-label="Tamanho das letras">${[["normal", "Normal"], ["grande", "Grande"], ["muito", "Muito grande"]].map(([id, n]) => `<button type="button" data-letra="${id}" aria-pressed="${a === id}">${n}</button>`).join("")}</div>`;
+}
+const AJUDA = [
+  { t: "O caminho completo, em 4 passos", aberto: true, c: `
+    <ol>
+      <li><b>Cadastre o gabarito</b> (as respostas certas da prova) na aba <b>Gabaritos</b>.</li>
+      <li><b>Coloque o cartão-resposta na prova.</b> O app gera uma imagem pronta para o Word ou uma folha para imprimir.</li>
+      <li><b>Fotografe o cartão de cada aluno</b> na aba <b>Corrigir</b>. O app lê as bolinhas e dá a nota na hora.</li>
+      <li><b>Veja as notas e os gráficos</b> da turma na aba <b>Resultados</b>.</li>
+    </ol>
+    <p class="muted">Quer só experimentar? Na aba Corrigir, toque em <b>Testar com prova de exemplo</b>.</p>`, ir: ["gabaritos", "Ir para Gabaritos"] },
+  { t: "Criar um gabarito", c: `
+    <div class="caminho"><span>Gabaritos</span>›<span>Novo gabarito</span></div>
+    <ol>
+      <li>Escreva o <b>nome da prova</b> (por exemplo, “Matemática 7º A · Frações”).</li>
+      <li>Diga <b>quantas questões</b> a prova tem, se as alternativas vão de A a D ou de A a E, e quanto a prova vale.</li>
+      <li>Escolha uma <b>cor</b>. Ela só serve para você achar o gabarito mais fácil na lista, como um bloco de notas colorido.</li>
+      <li>Escolha o <b>formato do cartão</b>. Se tiver dúvida, deixe <b>Colunas</b>.</li>
+      <li>Toque na <b>resposta certa de cada questão</b>. Se preferir, digite tudo de uma vez no campo de cima (ex.: ABDCE…) e toque em <b>Preencher</b>.</li>
+      <li>Toque em <b>Salvar gabarito</b>.</li>
+    </ol>
+    <p class="muted">As respostas ficam escondidas na lista. Para conferir, toque em <b>Ver respostas</b>. Para mudar a cor depois, toque em <b>Cor</b>.</p>`, ir: ["gabaritos", "Ir para Gabaritos"] },
+  { t: "Colocar o cartão-resposta na prova", c: `
+    <div class="caminho"><span>Gabaritos</span>›<span>Cartão-resposta</span></div>
+    <ol>
+      <li>No gabarito, toque em <b>Cartão-resposta</b>.</li>
+      <li><b>Imagem para o Word:</b> baixa uma figura. No Word, use <i>Inserir › Imagens</i> e coloque na sua prova.</li>
+      <li><b>Folha A4 pronta (PDF):</b> uma folha só com o cartão, para imprimir e entregar junto com a prova.</li>
+    </ol>
+    <p class="muted">Não corte os quadrados dos 4 cantos do cartão: é por eles que o app encontra as bolinhas.</p>` },
+  { t: "Como o aluno deve preencher", c: `
+    <ol>
+      <li>Pintar a bolinha <b>inteira</b>, com caneta azul ou preta (ou lápis bem escuro).</li>
+      <li>Marcar <b>só uma</b> alternativa por questão. Duas marcas anulam a questão.</li>
+      <li>Não rabiscar perto dos quadrados dos cantos.</li>
+    </ol>` },
+  { t: "Corrigir uma prova com a câmera", c: `
+    <div class="caminho"><span>Corrigir</span>›<span>Fotografar prova</span></div>
+    <ol>
+      <li>Coloque a prova numa mesa, <b>com boa luz</b> e a folha bem plana.</li>
+      <li>Toque em <b>Fotografar prova</b> e tire a foto de cima, mostrando os <b>4 quadrados dos cantos</b>.</li>
+      <li>O app mostra a nota e pinta as questões: <b>verde</b> acertou, <b>vermelho</b> errou, <b>amarelo</b> está em branco ou com duas marcas.</li>
+      <li>Se alguma leitura estiver errada, toque na bolinha certa para corrigir.</li>
+      <li>Escreva o <b>nome do aluno</b> e a <b>turma</b> e toque em <b>Salvar prova corrigida</b>. Para ganhar tempo, use <b>Salvar e fotografar a próxima</b>.</li>
+    </ol>
+    <p class="muted">Também dá para escolher uma foto que já está na galeria do celular.</p>`, ir: ["corrigir", "Ir para Corrigir"] },
+  { t: "Se o app não conseguir ler a foto", c: `
+    <ol>
+      <li>Tente de novo <b>mais de perto</b>, com mais luz e sem sombra em cima da folha.</li>
+      <li>Ou toque em <b>Marcar os cantos</b> e depois toque nos <b>4 quadrados dos cantos</b> do cartão na foto. Pode ampliar com os botões + e −.</li>
+    </ol>` },
+  { t: "Ver as notas e os gráficos", c: `
+    <div class="caminho"><span>Resultados</span></div>
+    <ol>
+      <li>Toque no <b>cartão colorido da prova</b> que você quer ver. Se tiver mais de uma turma, toque no nome da turma.</li>
+      <li><b>Resumo:</b> diz em palavras simples como a turma foi e quem precisa de atenção.</li>
+      <li><b>Alunos:</b> a nota de cada um. Toque num aluno para ver o cartão lido.</li>
+      <li><b>Questões:</b> quanto a turma acertou em cada questão e qual resposta errada foi mais marcada.</li>
+      <li><b>Gráficos:</b> escolha o gráfico e toque em <b>Baixar gráfico</b> para guardar a imagem.</li>
+    </ol>
+    <p class="muted">O botão <b>Exportar planilha</b> gera um arquivo que abre no Excel.</p>`, ir: ["resultados", "Ir para Resultados"] },
+  { t: "Usar no computador ou em outro celular", c: `
+    <ol>
+      <li>Abra o app no outro aparelho e entre com o <b>mesmo usuário e senha</b>.</li>
+      <li>No plano Pro, gabaritos e notas aparecem sozinhos em todos os aparelhos.</li>
+      <li>No plano grátis, use <b>Conta › Baixar backup</b> num aparelho e <b>Restaurar backup</b> no outro.</li>
+    </ol>` },
+  { t: "Esqueci a senha", c: `
+    <ol>
+      <li>Na tela de entrada, toque em <b>Esqueci a senha</b>.</li>
+      <li>Digite a <b>chave de recuperação</b> que você guardou e escolha uma senha nova.</li>
+    </ol>
+    <p class="muted">Ainda não tem a chave? Crie agora em <b>Conta › Chave de recuperação</b> e guarde num lugar seguro. Sem ela, quem esquece a senha perde os dados.</p>`, ir: ["conta", "Ir para Conta"] },
+];
+function renderAjuda(v) {
+  if (!S.ajudaAberta) S.ajudaAberta = { 0: true };
+  v.innerHTML = `<div class="stack tight"><h1>Como usar</h1><p class="muted">Toque num assunto para ver o passo a passo.</p></div>
+    <div class="panel"><h3>Letras pequenas demais?</h3><p class="small muted">Aumente o tamanho das letras do app. Dá para mudar quando quiser.</p>${seletorLetra()}</div>
+    <div class="stack ajuda">${AJUDA.map((a, i) => `<details data-i="${i}" ${S.ajudaAberta[i] ? "open" : ""}><summary><span class="n">${i + 1}</span>${a.t}</summary><div class="corpo">${a.c}${a.ir ? `<div><button class="btn" type="button" data-ir="${a.ir[0]}">${a.ir[1]}</button></div>` : ""}</div></details>`).join("")}</div>
+    ${podeSugerir() ? `<div class="panel"><h3>Ainda com dúvida?</h3><p class="small muted">Mande uma mensagem contando o que aconteceu. A gente responde.</p><div><button class="btn primary" type="button" id="aj-msg">Fale conosco</button></div></div>` : ""}`;
+  v.querySelectorAll("details").forEach((d) => (d.ontoggle = () => (S.ajudaAberta[d.dataset.i] = d.open)));
+  v.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => go(b.dataset.ir)));
+  v.querySelectorAll("[data-letra]").forEach((b) => (b.onclick = () => { const a = { ...lerAparencia(), letra: b.dataset.letra }; ls.set(APAR_KEY, JSON.stringify(a)); aplicarAparencia(a); const y = window.scrollY; render(); window.scrollTo(0, y); }));
+  const am = $("#aj-msg"); if (am) am.onclick = sugestaoModal;
+}
 
 /* ---------- Conta ---------- */
 function renderAccount(v) {
@@ -2404,6 +2743,7 @@ function renderAccount(v) {
       <p class="small muted">Escolha a cor do app neste aparelho.</p>
       <div class="cores" role="radiogroup" aria-label="Cor do app">${Object.entries(CORES).map(([id, c]) => `<button type="button" class="cor" role="radio" data-cor-id="${id}" aria-checked="${lerAparencia().cor === id}" aria-label="${c.nome}"><span class="amostra" style="--a:${c.l};--b:${c.d}"></span>${c.nome}</button>`).join("")}</div>
       <div class="seg tres" role="group" aria-label="Claro ou escuro">${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([id, n]) => `<button type="button" data-modo="${id}" aria-pressed="${lerAparencia().modo === id}">${n}</button>`).join("")}</div>
+      <p class="small muted">Tamanho das letras</p>${seletorLetra()}
     </div>
     <div class="panel"><h3>Backup</h3>
       <p class="small muted">O backup reúne gabaritos, notas e imagens dos cartões num arquivo criptografado, que só abre com a senha em uso quando você o gerou. Guarde-o no seu e-mail ou Drive para não perder nada se trocar de celular.</p>
@@ -2430,6 +2770,7 @@ function renderAccount(v) {
   const salvarAparencia = (mud) => { const a = { ...lerAparencia(), ...mud }; ls.set(APAR_KEY, JSON.stringify(a)); aplicarAparencia(a); const y = window.scrollY; render(); window.scrollTo(0, y); };
   v.querySelectorAll("[data-cor-id]").forEach((b) => (b.onclick = () => salvarAparencia({ cor: b.dataset.corId })));
   v.querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => salvarAparencia({ modo: b.dataset.modo })));
+  v.querySelectorAll("[data-letra]").forEach((b) => (b.onclick = () => salvarAparencia({ letra: b.dataset.letra })));
   $("#sx-rec").onclick = async () => {
     if (S.data.rec && !(await confirmBox("Gerar nova chave?", "A chave antiga deixa de funcionar. Guarde a nova em lugar seguro.", "Gerar nova chave", false))) return;
     busy(true, "Gerando chave…"); const code = await criarChaveRec(); busy(false);

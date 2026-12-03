@@ -43,6 +43,7 @@ Atualize este arquivo ao terminar cada mudança (versão, data, o que mudou, pen
 13. 1.4: **formato do cartão à escolha** no cadastro do gabarito (Colunas, Uma coluna, Horizontal, Blocos de 5), com prévia.
 16. Vender **por assinatura na Kiwify** com controle de quem pagou e corte automático: grátis com limite + Pro, 5 dias de tolerância no atraso, e poder **liberar acesso gratuito** a quem quiser (painel de administração) → 1.6.
 15. Quer tornar o app **comercial**: pediu a "etapa 1" (pronto para outros professores testarem) → 1.5.
+17. 1.7 (03/12/2026), antes de ligar a Kiwify: **cor pastel por gabarito** (como bloco de notas, escolhida ao criar e editável pelo botão "Cor"; não muda o cartão impresso); **aba "Como usar"** (tutorial passo a passo pensado para pessoas idosas) com **tamanho das letras** (Normal/Grande/Muito grande); **Resultados redesenhados** (prova escolhida por cartões coloridos, turma em botões, partes Resumo/Alunos/Questões/Gráficos, resumo em linguagem simples, nota mínima, "precisam de atenção") e **mais gráficos** (acertos por questão, alternativas marcadas, acima × abaixo da mínima, comparar turmas, evolução de um aluno).
 14. "Gostei bastante do resultado" (29/10/2026, sobre a 1.4): aprovou os 4 formatos, as cores e as letras nas bolinhas. Mantenha esse padrão de entrega (veja "Como entregar uma versão" no SKILL.md).
 
 ## Funcionalidades atuais (resumo)
@@ -52,6 +53,8 @@ Atualize este arquivo ao terminar cada mudança (versão, data, o que mudou, pen
 - Gabaritos (1–100 questões, A–D ou A–E, valor da prova), respostas ocultas até tocar em "Ver respostas", preenchimento rápido digitando "ABDCE…".
 - Cartão-resposta em 4 formatos (escolhido por gabarito): imagem PNG 300 dpi para o Word e folha A4 em PDF; código do gabarito impresso no cartão.
 - Correção: foto (câmera ou galeria) → conferência com a imagem lida, toque para corrigir, aluno e turma, salvar e fotografar a próxima; plano B de marcar os cantos com zoom.
-- Resultados: filtros por prova e turma; média, maior e menor nota; gráficos de notas por aluno, distribuição, **pizza (faixas / tipo de resposta)**, evolução da turma; tabela de alunos (abre o cartão salvo); acertos por questão; planilha CSV; baixar gráficos em PNG.
+- Gabaritos com **cor pastel** opcional (`g.cor`: amarelo, rosa, azul, verde, lilás, laranja, menta; classes `nota-*` geradas em `notasCSS()`, variantes escuras próprias); botão "Cor" no cartão e seletor no editor.
+- Resultados (1.7): cartões das provas (cor do gabarito, mais recente primeiro), botões de turma, 4 partes (`S.resSec`): **Resumo** (veredito ≥70% "foi bem", 50–70% "razoável", <50% "precisa de reforço"; medidor acima/abaixo; precisam de atenção; questões para revisar; nota mínima em `S.data.prefs.notaMin`, escala 0–10, padrão 6), **Alunos** (lista `.aluno[data-id]` que abre o cartão; por nome/por nota), **Questões** (barra de acerto, errada mais marcada; na ordem/difíceis primeiro), **Gráficos** (galeria `[data-graf]`, 9 gráficos com "Baixar gráfico": alunos, faixas, pizza, aprov, questoes, alternativas, turmas, evolucao, aluno). Planilha CSV com coluna "Situação".
+- Aba **Como usar** (`renderAjuda`, lista `AJUDA`) e tamanho das letras (`lerAparencia().letra` → `data-letra` no `<html>`, também na aba Conta › Aparência).
 - Conta: aparência (cor e claro/escuro, por aparelho), sincronização, backup criptografado (inclui imagens), restaurar, trocar senha, apagar conta.
 - Exemplos (2 provas, 14 alunos da "6º B (exemplo)") em toda conta nova, com botão "Apagar exemplos".

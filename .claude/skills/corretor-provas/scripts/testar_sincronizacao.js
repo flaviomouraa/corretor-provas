@@ -174,7 +174,7 @@ const check = (ok, msg) => { console.log(`${ok ? "OK  " : "FALHOU"}  ${msg}`); i
   await A.p.click("#sg-f button[type=submit]");
   await A.p.waitForFunction(() => document.querySelector("#toast").textContent.includes("Mensagem enviada"), null, { timeout: 20000 });
   const sg = tables.sugestoes[0] || {};
-  check(sg.tipo === "problema" && sg.texto.includes("câmera") && sg.contato === "ana@escola.exemplo" && !!sg.user_id && /1\.5/.test(sg.versao || ""), "“Fale conosco” grava a mensagem no servidor, com versão do app");
+  check(sg.tipo === "problema" && sg.texto.includes("câmera") && sg.contato === "ana@escola.exemplo" && !!sg.user_id && /^\d+\.\d+/.test(sg.versao || ""), "“Fale conosco” grava a mensagem no servidor, com versão do app");
   const C2 = await device("visitante");
   await C2.p.click("#lk-msg"); await C2.p.fill("#sg-txt", "Gostei muito!"); await C2.p.click("#sg-f button[type=submit]");
   await C2.p.waitForFunction(() => document.querySelector("#toast").textContent.includes("Mensagem enviada"), null, { timeout: 20000 });

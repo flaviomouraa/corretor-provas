@@ -164,7 +164,22 @@ const check = (ok, msg) => { console.log(`${ok ? "OK  " : "FALHOU"}  ${msg}`); i
   await p2.waitForSelector("#view h1");
   check((await p2.evaluate(() => S.data.results.length)) === nRes, "login funciona depois de apagar o navegador (dados vêm da nuvem)");
   await p2.click(".tab[data-tab=resultados]");
-  await p2.click("tr.click >> nth=0").catch(() => {});
+  // 1.7: cor do gabarito, partes dos Resultados, todos os gráficos e a aba Como usar
+  const v17 = await p2.evaluate(async () => {
+    const g = S.data.gabaritos[0]; g.cor = "rosa"; stamp(g); await persist(); S.tab = "gabaritos"; render();
+    const corOk = !!document.querySelector("article.panel.nota-rosa");
+    S.tab = "resultados"; const partes = [];
+    for (const sec of ["resumo", "alunos", "questoes", "graficos"]) { S.resSec = sec; render(); partes.push(!!document.querySelector(`[data-sec=${sec}][aria-pressed=true]`)); }
+    const grafs = [...document.querySelectorAll("[data-graf]:not([disabled])")].map((b) => b.dataset.graf);
+    const semSvg = grafs.filter((id) => { S.resChart = id; render(); return id !== "aluno" && !document.querySelector(`#ch-${id} svg`); });
+    S.tab = "ajuda"; render(); const ajuda = document.querySelectorAll(".ajuda details").length;
+    S.tab = "resultados"; S.resSec = "alunos"; render();
+    return { corOk, partes: partes.every(Boolean), grafs: grafs.length, semSvg, ajuda };
+  });
+  check(v17.corOk, "gabarito aparece com a cor escolhida");
+  check(v17.partes && v17.grafs >= 6 && !v17.semSvg.length, `Resultados: 4 partes e ${v17.grafs} gráficos desenham${v17.semSvg.length ? " (sem desenho: " + v17.semSvg.join(", ") + ")" : ""}`);
+  check(v17.ajuda >= 8, "aba Como usar tem o passo a passo");
+  await p2.click(".aluno >> nth=0").catch(() => {});
   await p2.click("#btn-lock").catch(() => {});
   await p2.click("#m-new"); await p2.fill("#nw-name", "Outro"); await p2.fill("#nw-user", "outro"); await p2.fill("#nw-pw", "outrasenha"); await p2.fill("#nw-pw2", "outrasenha");
   await criarConta(p2);

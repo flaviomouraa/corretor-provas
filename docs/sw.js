@@ -1,5 +1,5 @@
 // Service worker do Corretor de Provas: guarda o app no celular para abrir sem internet.
-const CACHE = "corretor-89f11efae9";
+const CACHE = "corretor-c26b4f7e56";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "vendor/jspdf.umd.min.js", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
