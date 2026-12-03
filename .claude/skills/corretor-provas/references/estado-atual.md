@@ -6,7 +6,7 @@ Atualize este arquivo ao terminar cada mudança (versão, data, o que mudou, pen
 
 | Onde | Endereço | Versão |
 |---|---|---|
-| APK Android (o professor usa este) | https://github.com/flaviomouraa/corretor-provas/releases (tag mais recente) | 1.5.2 (versionCode 10), assinado com a chave permanente: + chave de recuperação, cofre v3, Fale conosco, boas-vindas, aceite dos termos, páginas públicas |
+| APK Android (o professor usa este) | https://github.com/flaviomouraa/corretor-provas/releases (tag mais recente) | 1.6 (versionCode 11, tag `apk-12`), assinado com a chave permanente; planos grátis/Pro (Kiwify) prontos mas dependentes da configuração no Supabase/Kiwify; antes: + chave de recuperação, cofre v3, Fale conosco, boas-vindas, aceite dos termos, páginas públicas |
 | Site instalável / iPhone | https://flaviomouraa.github.io/corretor-provas/ | gerado de `docs/`; Pages **ativo** (confirmado em 29/10/2026) |
 | Página no Claude | https://claude.ai/artifact/XXH4UAdMZHsmb9qsreS3U6 | mesmo código da versão atual, capacidades `db`, `downloads`, `user`; link compartilhado como "qualquer pessoa com o link" |
 | Apresentação / Privacidade / Termos | https://flaviomouraa.github.io/corretor-provas/apresentacao/index.html (e /privacidade/, /termos/) | 1.5 |

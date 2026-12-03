@@ -38,7 +38,7 @@ O mesmo `index.html` roda em três lugares, e o código detecta onde está:
 2. Rode os testes: `node .claude/skills/corretor-provas/scripts/testar_app.js` (precisa de Playwright; o Chromium já vem no ambiente). Todos devem dar OK. Se mexeu na leitura óptica, rode antes e depois para comparar. Se mexeu em planos, limites, assinatura ou administração, rode `node .claude/skills/corretor-provas/scripts/testar_assinaturas.js`. Se mexeu em salvar, login, contas ou sincronização, rode também `python3 tools/build_pwa.py && node .claude/skills/corretor-provas/scripts/testar_sincronizacao.js` (dois aparelhos + servidor simulado).
 3. Regenere a versão instalável: `python3 tools/build_pwa.py`.
 4. Publique onde o usuário usa (veja `references/publicar.md`): Artifact no Claude, GitHub Pages (`docs/`) e/ou APK (aumente `versionCode`/`versionName` em `android/app/build.gradle`).
-5. Faça commit. Nunca envie `android/keystore/`.
+5. Faça commit (autor genérico: `git -c user.name="Corretor de Provas" -c user.email="noreply@corretor-provas.app" commit …`; não use o e-mail do professor). Nunca envie `android/keystore/`.
 
 Antes de entregar, olhe a tela: tire um screenshot com Playwright (largura 400px, claro e escuro) das telas que mudaram.
 
