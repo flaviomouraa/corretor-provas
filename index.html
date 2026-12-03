@@ -113,6 +113,7 @@ input:focus, select:focus { border-color: var(--accent); outline: none; box-shad
 .chip.accent { background: var(--accent-soft); color: var(--accent); }
 .keystrip { font-family: var(--font-mono); font-size: 0.9rem; letter-spacing: 0.04em; background: var(--sunk); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
 .empty { text-align: center; padding: 28px 16px; color: var(--muted); border: 1.5px dashed var(--line-strong); border-radius: var(--r); }
+.note.warn { background: var(--warn-soft); color: var(--ink); }
 .note { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; font-size: 0.875rem; }
 
 .bubbles { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 4px 18px; }
@@ -449,8 +450,8 @@ async function vaultBlob(id) { // a versão mais recente entre nuvem e aparelho
    professor: o servidor nunca vê a senha real nem a chave do cofre.
    ============================================================ */
 const SUPA = { url: "https://imkikvxszvxucdowyvyl.supabase.co", key: "sb_publishable_QvhyTYiDhp2ZuEsQ8n2ECg_SOnV1c_E" }; // projeto Supabase do professor (chave pública: a proteção vem das regras por linha)
-const APP_VERSAO = "1.5.2";
-const TERMOS_VERSAO = "2026-10-29";
+const APP_VERSAO = "1.6";
+const TERMOS_VERSAO = "2026-12-03";
 const sync = { on: false, token: null, exp: 0, uid: null, email: null, authPw: null, remoteT: 0, dirty: false, last: 0, err: "", pendingImgs: new Set() };
 const syncEnabled = () => !IN_CLAUDE && !!SUPA.url && !!SUPA.key;
 async function authSecret(user, pw) {
@@ -572,7 +573,9 @@ async function syncConnect(pw, { create = false } = {}) {
     adotar(v, merged);
     sync.remoteT = remote.t;
   } else if (!S.data) throw syncErr("Usuário ou senha incorretos.", "wrongpw");
-  sync.on = true; sync.err = "";
+  const pro = await atualizarPlano().catch(() => ehPro());
+  if (!pro) { sync.on = false; sync.gratis = true; sync.err = ""; await salvarLocal(); return true; } // grátis: dados só neste aparelho
+  sync.on = true; sync.gratis = false; sync.err = "";
   if (push) await pushVault(); else { ls.set(PREFIX + S.acct, remote.blob); sync.last = Date.now(); }
   return true;
 }
@@ -581,14 +584,27 @@ function syncNow() {
   if (!S.key || (!sync.on && !sync.authPw)) return syncChain;
   syncChain = syncChain.then(doSync).catch((e) => {
     console.warn(e);
-    if (e.authFail && sync.on) { logout("A senha desta conta foi trocada em outro aparelho. Entre com a senha nova."); return; } sync.err = e.code === "offline" ? "Sem internet agora. Sincronizo quando a conexão voltar." : explain(e); updateSyncNote(); });
+    if (e.authFail && (sync.on || sync.gratis)) { logout("A senha desta conta foi trocada em outro aparelho. Entre com a senha nova."); return; }
+    if (/row-level|42501|permission denied/i.test(`${e.message} ${e.code}`)) { sync.on = false; sync.gratis = true; sync.err = ""; updateSyncNote(); atualizarCabecalho(); return; } sync.err = e.code === "offline" ? "Sem internet agora. Sincronizo quando a conexão voltar." : explain(e); updateSyncNote(); });
   return syncChain;
 }
 async function doSync() {
   if (!S.key) return;
-  if (!sync.on) { // a sincronização não começou (servidor fora do ar ou mal configurado): tenta de novo
-    if (!sync.authPw || !(await syncConnect(null))) return;
-    if (!S.edit && !S.review && !S.manual && $("#modal").hidden) render();
+  const seguro = () => !S.edit && !S.review && !S.manual && $("#modal").hidden;
+  if (!sync.on) { // grátis, ou a sincronização ainda não começou (servidor fora do ar ou mal configurado)
+    if (!sync.authPw) return;
+    if (sync.gratis) {
+      const pro = await atualizarPlano();
+      await enviarVerificador();
+      if (!pro) { sync.err = ""; updateSyncNote(); return; }
+      sync.gratis = false; // virou Pro: começa a sincronizar
+    }
+    if (!(await syncConnect(null)) || !sync.on) return;
+    if (seguro()) render();
+  } else if (!(await atualizarPlano())) { // a assinatura terminou: para de enviar, os dados continuam aqui
+    sync.on = false; sync.gratis = true; sync.err = "";
+    if (seguro()) render();
+    return;
   }
   const remote = await remoteVault();
   let changed = false;
@@ -619,9 +635,145 @@ function updateSyncNote() {
 }
 function syncText() {
   if (!syncEnabled()) return "";
+  if (sync.gratis) return "No plano gratuito, os dados ficam só neste aparelho. Com o Pro, eles sincronizam entre celular, computador e iPhone, com backup na nuvem.";
   if (!sync.on) return sync.err ? `Sincronização pendente. ${sync.err}` : "Sem conexão com o servidor: os dados ficam neste aparelho e sincronizam quando a conexão voltar.";
   if (sync.err) return sync.err;
   return sync.last ? `Sincronizado às ${new Date(sync.last).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.` : "Sincronizando…";
+}
+
+/* ============================================================
+   Planos: grátis com limite e Pro (assinatura na Kiwify, cortesia ou administrador).
+   Quem decide é o servidor (função meu_plano); o app guarda a última resposta
+   e aceita usá-la sem internet por até PLANO_OFFLINE_DIAS.
+   ============================================================ */
+const LIMITE_GRATIS = { gabaritos: 1, provasMes: 30 };
+const KIWIFY_LINKS = { mensal: "", anual: "" }; // links de checkout dos planos na Kiwify
+const PLANO_OFFLINE_DIAS = 7;
+let semPlanosNoServidor = false; // o SQL da 1.6 ainda não foi rodado: tudo segue liberado, como antes
+const planoInfo = () => (S.data && S.data.prefs && S.data.prefs.plano) || null;
+function ehPro() {
+  if (IN_CLAUDE || !syncEnabled() || semPlanosNoServidor) return true;
+  const p = planoInfo();
+  return !!p && p.plano === "pro" && Date.now() - (p.verificado || 0) < PLANO_OFFLINE_DIAS * 86400000;
+}
+async function salvarLocal() { ls.set(PREFIX + S.acct, await sealVault()); }
+async function atualizarPlano() { // pergunta ao servidor; devolve true se Pro
+  if (!syncEnabled() || !sync.authPw) return ehPro();
+  let r;
+  try { r = await api("/rest/v1/rpc/meu_plano", { method: "POST", body: {} }); }
+  catch (e) {
+    if (e.status === 404 || /PGRST202|meu_plano/i.test(`${e.message} ${e.code}`)) { semPlanosNoServidor = true; return true; }
+    throw e;
+  }
+  semPlanosNoServidor = false;
+  const antes = JSON.stringify({ ...(planoInfo() || {}), verificado: 0, agora: 0 });
+  S.data.prefs = { ...(S.data.prefs || {}), plano: { ...r, verificado: Date.now() } };
+  if (JSON.stringify({ ...r, verificado: 0, agora: 0 }) !== antes) { await salvarLocal(); atualizarCabecalho(); }
+  return r.plano === "pro";
+}
+const usoGabaritos = () => S.data.gabaritos.filter((g) => !g.example).length;
+function usoMes() { const d = new Date(), ini = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); return S.data.results.filter((r) => !r.example && (r.created || 0) >= ini).length; }
+const podeCriarGabarito = () => ehPro() || usoGabaritos() < LIMITE_GRATIS.gabaritos;
+const podeCorrigir = () => ehPro() || usoMes() < LIMITE_GRATIS.provasMes;
+const fimTolerancia = (a) => new Date(new Date(a.atrasada_desde || Date.now()).getTime() + 5 * 86400000);
+function atualizarCabecalho() {
+  const u = S.data && S.data.user; if (!u) return;
+  $("#who").textContent = `${u.name} · @${u.username}${syncEnabled() && !semPlanosNoServidor && planoInfo() ? (ehPro() ? " · Pro" : " · Grátis") : ""}`;
+}
+/* aviso no topo das telas quando a assinatura está atrasada ou terminou */
+function avisoPlano() {
+  const p = planoInfo(); if (!syncEnabled() || !p || semPlanosNoServidor) return "";
+  const a = p.assinatura;
+  if (ehPro() && a && a.status === "atrasada" && !p.cortesia && !p.admin)
+    return `<div class="note warn spread"><span><b>Pagamento da assinatura em atraso.</b> O plano Pro continua até ${fmtDate(fimTolerancia(a))}. Regularize pela Kiwify (veja o e-mail da cobrança).</span></div>`;
+  if (!ehPro() && a && ["ativa", "atrasada", "cancelada", "reembolsada"].includes(a.status))
+    return `<div class="note warn spread"><span><b>Sua assinatura Pro terminou.</b> Seus dados continuam aqui. Assine de novo para liberar tudo.</span><button class="btn sm" type="button" data-assinar>Ver planos</button></div>`;
+  return "";
+}
+function assinarModal(motivo) {
+  const porque = motivo === "gabaritos" ? `No plano gratuito você pode ter ${LIMITE_GRATIS.gabaritos} gabarito por vez (os de exemplo não contam).`
+    : motivo === "provas" ? `No plano gratuito são ${LIMITE_GRATIS.provasMes} correções por mês. O limite renova no dia 1º.` : "";
+  const links = [["mensal", "Assinar o plano mensal"], ["anual", "Assinar o plano anual"]].filter(([k]) => KIWIFY_LINKS[k]);
+  openModal(`<h2>Plano Pro</h2>${porque ? `<p>${porque}</p>` : ""}
+    <ul class="tips"><li>Gabaritos e correções <b>ilimitados</b></li><li>Sincronização entre celular, computador e iPhone</li><li>Backup automático na nuvem, sempre criptografado</li></ul>
+    ${links.length ? `<div class="stack">${links.map(([k, n], i) => `<a class="btn ${i ? "" : "primary"} big" href="${KIWIFY_LINKS[k]}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>` : `<p class="note">As assinaturas abrem em breve.</p>`}
+    <p class="small muted">Já assinou? Ative com o e-mail usado na compra e o número do pedido.</p>
+    <div class="actions"><button class="btn" type="button" id="as-no">Agora não</button><button class="btn" type="button" id="as-ativar">Já assinei: ativar</button></div>`, (el) => {
+    el.querySelector("#as-no").onclick = closeModal;
+    el.querySelector("#as-ativar").onclick = () => { closeModal(); ativarModal(); };
+  });
+}
+function ativarModal() {
+  openModal(`<h2>Ativar assinatura</h2>
+    <p class="small muted">Use o <b>e-mail da compra na Kiwify</b> e o <b>número do pedido</b>, que estão no e-mail de confirmação da compra. Isso só precisa ser feito uma vez.</p>
+    <form class="stack" id="at-f">
+      <label class="field">E-mail da compra<input type="text" id="at-email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
+      <label class="field">Número do pedido<input type="text" id="at-pedido" autocapitalize="none" spellcheck="false" required></label>
+      <p class="err" id="at-err" role="alert" hidden></p>
+      <div class="actions"><button class="btn" type="button" id="at-no">Cancelar</button><button class="btn primary" type="submit">Ativar</button></div>
+    </form>`, (el) => {
+    el.querySelector("#at-no").onclick = closeModal;
+    el.querySelector("#at-f").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const err = el.querySelector("#at-err"), falha = (m) => { err.textContent = m; err.hidden = false; };
+      if (!sync.authPw) return falha("É preciso estar com internet. Saia e entre de novo com internet ligada e tente outra vez.");
+      busy(true, "Ativando…");
+      try {
+        const r = await api("/rest/v1/rpc/ativar_assinatura", { method: "POST", body: { p_email: el.querySelector("#at-email").value.trim(), p_pedido: el.querySelector("#at-pedido").value.trim() } });
+        if (!r || !r.ok) { busy(false); return falha("Não encontrei essa compra. Confira o e-mail e o número do pedido. Se acabou de comprar, espere 1 ou 2 minutos e tente de novo."); }
+        const { ok, ...plano } = r;
+        S.data.prefs = { ...(S.data.prefs || {}), plano: { ...plano, verificado: Date.now() } };
+        await salvarLocal();
+        if (plano.plano === "pro") { sync.gratis = false; await syncConnect(null).catch((e) => { sync.err = explain(e); }); }
+        busy(false); closeModal(); atualizarCabecalho(); render(); toast("Plano Pro ativado! Obrigado.");
+      } catch (e) { busy(false); falha(e.code === "offline" ? "Sem internet agora. Tente de novo." : explain(e)); }
+    };
+  });
+}
+function painelPlano() {
+  if (!syncEnabled() || semPlanosNoServidor) return "";
+  const p = planoInfo() || {}, pro = ehPro(), a = p.assinatura, c = p.cortesia;
+  let texto;
+  if (pro && p.admin) texto = "Administrador: acesso completo.";
+  else if (pro && c) texto = c.ate ? `Acesso Pro de cortesia até ${fmtDate(c.ate)}.` : "Acesso Pro de cortesia, sem prazo.";
+  else if (pro && a && a.status === "atrasada") texto = `Pagamento em atraso. O acesso continua até ${fmtDate(fimTolerancia(a))}. Regularize pela Kiwify para não perder o plano Pro.`;
+  else if (pro && a && a.status === "cancelada") texto = `Assinatura cancelada. O acesso continua até ${fmtDate(a.valido_ate)}.`;
+  else if (pro && a) texto = `Assinatura${a.plano ? " " + esc(a.plano) : ""} em dia${a.valido_ate ? `, válida até ${fmtDate(a.valido_ate)}` : ""}.`;
+  else if (pro) texto = "Plano Pro ativo.";
+  else texto = `Você usou <b>${usoGabaritos()} de ${LIMITE_GRATIS.gabaritos}</b> gabarito e <b>${usoMes()} de ${LIMITE_GRATIS.provasMes}</b> correções este mês. O Pro libera tudo, com sincronização e backup na nuvem.${!planoInfo() ? " (Conecte-se à internet para confirmar seu plano.)" : ""}`;
+  return `<div class="panel"><div class="spread"><h3>Seu plano</h3><span class="chip ${pro ? "ok" : "accent"}">${pro ? "Pro" : "Grátis"}</span></div>
+    <p class="small">${texto}</p>
+    ${pro ? "" : `<div class="row"><button class="btn primary" type="button" data-assinar>Conhecer o Pro</button><button class="btn" type="button" id="pl-ativar">Já assinei: ativar</button></div>`}</div>`;
+}
+/* ---------- administração (só aparece para quem está na tabela "admins") ---------- */
+function painelAdmin() {
+  const p = planoInfo(); if (!p || !p.admin || !syncEnabled()) return "";
+  return `<div class="panel"><h3>Administração</h3>
+    <p class="small muted">Libere o plano Pro de graça para quem você quiser. O professor precisa já ter criado a conta no app.</p>
+    <form class="stack" id="ad-f">
+      <div class="grid2"><label class="field">Usuário do professor<input type="text" id="ad-user" autocapitalize="none" spellcheck="false" required placeholder="ex.: carla.mendes"></label>
+      <label class="field">Prazo<select id="ad-dias"><option value="0">Sem prazo</option><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option><option value="180">6 meses</option><option value="365">1 ano</option></select></label></div>
+      <label class="field">Observação <span class="hint">opcional</span><input type="text" id="ad-obs" maxlength="120" placeholder="ex.: testador, escola parceira"></label>
+      <div><button class="btn primary" type="submit">Liberar acesso Pro</button></div>
+    </form>
+    <div id="ad-lista" class="stack"><p class="small muted">Carregando…</p></div></div>`;
+}
+async function carregarAdmin() {
+  const box = $("#ad-lista"); if (!box) return;
+  let d;
+  try { d = await api("/rest/v1/rpc/admin_painel", { method: "POST", body: {} }); }
+  catch (e) { box.innerHTML = `<p class="small err">${esc(e.code === "offline" ? "Sem internet agora." : explain(e))}</p>`; return; }
+  const ativas = d.assinaturas.filter((a) => a.pro).length;
+  const st = { ativa: "em dia", atrasada: "atrasada", cancelada: "cancelada", reembolsada: "reembolsada" };
+  box.innerHTML = `<div class="stats"><div class="stat"><b>${ativas}</b><span>assinantes com acesso</span></div><div class="stat"><b>${d.assinaturas.filter((a) => a.status === "atrasada").length}</b><span>pagamentos atrasados</span></div><div class="stat"><b>${d.cortesias.length}</b><span>cortesias</span></div><div class="stat"><b>${d.assinaturas.filter((a) => !a.vinculada).length}</b><span>compras não ativadas</span></div></div>
+    <h3>Cortesias</h3>${d.cortesias.length ? `<div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Prazo</th><th>Observação</th><th></th></tr></thead><tbody>${d.cortesias.map((c) => `<tr><td>@${esc(c.rotulo || "?")}</td><td>${c.ate ? fmtDate(c.ate) : "sem prazo"}</td><td class="muted">${esc(c.obs || "")}</td><td><button class="btn quiet sm" type="button" data-revogar="${esc(c.user_id)}" data-nome="${esc(c.rotulo || "")}">Revogar</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Nenhuma cortesia ainda.</p>`}
+    <h3>Assinaturas da Kiwify</h3>${d.assinaturas.length ? `<div class="table-wrap"><table><thead><tr><th>E-mail</th><th>Situação</th><th>Plano</th><th>Válida até</th><th>Ativada no app</th></tr></thead><tbody>${d.assinaturas.map((a) => `<tr><td>${esc(a.email)}</td><td>${st[a.status] || esc(a.status)}${a.pro ? "" : " · sem acesso"}</td><td>${esc(a.plano || "")}</td><td>${a.valido_ate ? fmtDate(a.valido_ate) : "–"}</td><td>${a.vinculada ? "sim" : "ainda não"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Nenhuma assinatura recebida da Kiwify ainda.</p>`}
+    ${d.eventos.length ? `<details class="small"><summary>Últimos avisos da Kiwify</summary><ul class="tips">${d.eventos.map((e) => `<li>${new Date(e.recebido).toLocaleString("pt-BR")} · ${esc(e.tipo)} · ${esc(e.resultado || "")}</li>`).join("")}</ul></details>` : ""}`;
+  box.querySelectorAll("[data-revogar]").forEach((b) => (b.onclick = async () => {
+    if (!(await confirmBox("Revogar cortesia?", `@${esc(b.dataset.nome)} volta para o plano gratuito (ou para a assinatura, se tiver).`, "Revogar"))) return;
+    try { await api("/rest/v1/rpc/admin_revogar", { method: "POST", body: { p_user: b.dataset.revogar } }); toast("Cortesia revogada"); carregarAdmin(); }
+    catch (e) { toast(explain(e)); }
+  }));
 }
 
 /* IndexedDB: imagens cifradas dos cartões corrigidos */
@@ -1477,7 +1629,9 @@ async function recuperarConta(user, code, novaSenha) {
   try { v = await openWithRecovery(blob, user, code); } catch { throw syncErr("A chave de recuperação não confere com essa conta.", "rec"); }
   adotar(v);
   await trocarEmbrulhoSenha(novaSenha);
-  if (servidor) { sync.on = true; await pushVault(); }
+  if (servidor) {
+    if (await atualizarPlano().catch(() => false)) { sync.on = true; await pushVault(); } else sync.gratis = true;
+  }
   else if (syncEnabled()) sync.err = "Acesso recuperado neste aparelho. A sincronização volta quando a chave estiver cadastrada no servidor (Conta → Chave de recuperação → Gerar nova chave).";
   await persist();
 }
@@ -1492,7 +1646,7 @@ async function criarChaveRec() {
   return code;
 }
 async function enviarVerificador() {
-  if (!sync.on || !S.data || !S.data.rec || sync.recOk === S.data.rec.h) return;
+  if ((!sync.on && !sync.gratis) || !S.data || !S.data.rec || sync.recOk === S.data.rec.h) return;
   try { await api("/rest/v1/recuperacao", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { user_id: sync.uid, verificador: S.data.rec.h } }); sync.recOk = S.data.rec.h; }
   catch (e) { console.warn(e); }
 }
@@ -1572,7 +1726,7 @@ function sugestaoModal() {
       const body = { tipo, texto, contato: el.querySelector("#sg-cont").value.trim() || null, versao: tec ? `${APP_VERSAO} · ${ondeRoda()}` : null, aparelho: tec ? navigator.userAgent.slice(0, 250) : null };
       busy(true, "Enviando…");
       try {
-        if (sync.on && (!sync.token || Date.now() > sync.exp)) await syncSignIn().catch(() => {});
+        if ((sync.on || sync.gratis) && (!sync.token || Date.now() > sync.exp)) await syncSignIn().catch(() => {});
         await supa("/rest/v1/sugestoes", { method: "POST", auth: !!sync.token, prefer: "return=minimal", body });
         busy(false); closeModal(); toast("Mensagem enviada. Obrigado!");
       } catch (e) { busy(false); console.warn(e); toast(e.code === "offline" ? "Sem internet agora. Tente de novo mais tarde." : "Não consegui enviar. Tente de novo mais tarde."); }
@@ -1580,7 +1734,7 @@ function sugestaoModal() {
   });
 }
 async function wipeAccount(id) {
-  if (sync.on && id === S.acct) {
+  if ((sync.on || sync.gratis) && id === S.acct) {
     try { await api(`/rest/v1/imagens?user_id=eq.${sync.uid}`, { method: "DELETE" }); await api(`/rest/v1/cofres?user_id=eq.${sync.uid}`, { method: "DELETE" }); }
     catch (e) { console.warn(e); }
   }
@@ -1592,7 +1746,7 @@ async function wipeAccount(id) {
   }
 }
 function logout(reason, mode = "login") {
-  Object.assign(sync, { on: false, token: null, uid: null, authPw: null, email: null, remoteT: 0, dirty: false, err: "" });
+  Object.assign(sync, { on: false, gratis: false, token: null, uid: null, authPw: null, email: null, remoteT: 0, dirty: false, err: "" });
   sync.pendingImgs.clear();
   Object.assign(S, { acct: null, key: null, salt: null, dk: null, wrap: null, kid: null, data: null, review: null, edit: null, manual: null, lastPhoto: null, reveal: {} });
   lockMode = mode; closeModal(); renderLock(reason || "");
@@ -1601,6 +1755,7 @@ function enterApp() {
   if (!IN_CLAUDE && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   $("#lock").hidden = true; $("#app").hidden = false; S.lastActive = Date.now();
   $("#who").textContent = S.data.user ? `${S.data.user.name} · @${S.data.user.username}` : "";
+  atualizarCabecalho();
   render();
   if (syncEnabled() && !sync.on && sync.err) setTimeout(() => toast("A sincronização está pendente. Veja o motivo na aba Conta."), 400);
 }
@@ -1621,12 +1776,14 @@ function go(tab) { S.tab = tab; window.scrollTo(0, 0); render(); }
 
 /* ---------- Gabaritos ---------- */
 function renderGabaritos(v) {
+  const aviso = avisoPlano();
   const gs = S.data.gabaritos, hasEx = gs.some((g) => g.example) || S.data.results.some((r) => r.example);
   v.innerHTML = `<div class="spread"><div class="stack tight"><h1>Gabaritos</h1><p class="muted small">As respostas ficam ocultas até você pedir para ver.</p></div>
     <button class="btn primary" type="button" id="new-gab">${ICON.plus}Novo gabarito</button></div>
+    ${aviso}
     ${hasEx ? `<div class="note spread"><span>Os itens marcados como <b>exemplo</b> servem para você conhecer o app.</span><button class="btn sm" type="button" id="del-ex">Apagar exemplos</button></div>` : ""}
     <div class="list">${gs.length ? gs.map(gabCard).join("") : `<div class="empty">Nenhum gabarito ainda. Toque em <b>Novo gabarito</b> para cadastrar as respostas certas da sua prova.</div>`}</div>`;
-  $("#new-gab").onclick = () => { S.edit = { id: null, name: "", subject: "", nQ: 20, nAlt: 5, points: 10, layout: "colunas", key: Array(20).fill(null) }; render(); };
+  $("#new-gab").onclick = () => { if (!podeCriarGabarito()) return assinarModal("gabaritos"); S.edit = { id: null, name: "", subject: "", nQ: 20, nAlt: 5, points: 10, layout: "colunas", key: Array(20).fill(null) }; render(); };
   const dx = $("#del-ex");
   if (dx) dx.onclick = async () => {
     if (!(await confirmBox("Apagar exemplos?", "Os gabaritos e resultados de exemplo serão removidos. Seus dados não são afetados.", "Apagar exemplos"))) return;
@@ -1771,7 +1928,9 @@ function renderEditor(v) {
 function renderScan(v) {
   const gs = S.data.gabaritos;
   if (S.scanGab !== "auto" && !gabById(S.scanGab)) S.scanGab = "auto";
+  const aviso = avisoPlano();
   v.innerHTML = `<div class="stack tight"><h1>Corrigir prova</h1><p class="muted">Fotografe o cartão-resposta preenchido pelo aluno. O app reconhece o gabarito pelo código impresso no cartão.</p></div>
+    ${aviso}
     <div class="panel">
       <label class="field">Gabarito<select id="sc-gab"><option value="auto">Identificar pelo cartão</option>${gs.map((g) => `<option value="${g.id}" ${S.scanGab === g.id ? "selected" : ""}>${esc(g.name)} (cód. ${g.code})</option>`).join("")}</select></label>
       <button class="btn primary big" type="button" id="sc-cam">${ICON.cam}Fotografar prova</button>
@@ -1790,8 +1949,8 @@ function renderScan(v) {
     <div class="panel"><div class="spread"><div class="stack tight"><h3>Primeira vez?</h3><p class="small muted">Veja a correção de uma prova simulada, com o cartão colado no fim da página.</p></div>
       <button class="btn" type="button" id="sc-demo">Testar com prova de exemplo</button></div></div>`;
   $("#sc-gab").onchange = (e) => (S.scanGab = e.target.value);
-  $("#sc-cam").onclick = () => $("#file-cam").click();
-  $("#sc-gal").onclick = () => $("#file-gal").click();
+  $("#sc-cam").onclick = () => (podeCorrigir() ? $("#file-cam").click() : assinarModal("provas"));
+  $("#sc-gal").onclick = () => (podeCorrigir() ? $("#file-gal").click() : assinarModal("provas"));
   $("#sc-demo").onclick = async () => {
     const g = S.data.gabaritos.find((x) => x.example) || S.data.gabaritos[0];
     if (!g) return toast("Cadastre um gabarito primeiro.");
@@ -1942,6 +2101,7 @@ function renderReview(v) {
     drawOverlay();
   };
   const save = async () => {
+    if (!R.resultId && !podeCorrigir()) { assinarModal("provas"); return false; }
     const gr = grade(g, R.answers);
     const name = R.student.trim() || `Aluno ${resultsOf(g.id).length + 1}`, turma = R.turma.trim();
     S.data.prefs = { ...(S.data.prefs || {}), lastTurma: turma };
@@ -1953,10 +2113,17 @@ function renderReview(v) {
       if (R.rect && !(await saveImage(id, R.rect))) toast("A nota foi salva, mas a imagem do cartão não coube no aparelho.");
     }
     await persist(); toast(`Salvo: ${name} · ${fmtNum(gr.score)}`);
+    return true;
   };
-  $("#rv-save").onclick = async () => { await save(); S.review = null; S.resGab = g.id; S.resTurma = R.turma.trim(); go("resultados"); };
+  $("#rv-save").onclick = async () => { if (!(await save())) return; S.review = null; S.resGab = g.id; S.resTurma = R.turma.trim(); go("resultados"); };
   const next = $("#rv-next");
-  if (next) next.onclick = () => { $("#file-cam").click(); save(); S.review = null; render(); };
+  if (next) next.onclick = () => {
+    if (!podeCorrigir()) return assinarModal("provas");
+    const ultima = !ehPro() && usoMes() + 1 >= LIMITE_GRATIS.provasMes;
+    if (!ultima) $("#file-cam").click();
+    save(); S.review = null; render();
+    if (ultima) setTimeout(() => assinarModal("provas"), 300);
+  };
   const del = $("#rv-del");
   if (del) del.onclick = async () => {
     if (!(await confirmBox("Excluir prova corrigida?", `A correção de ${esc(R.student)} e a imagem do cartão serão apagadas.`, "Excluir"))) return;
@@ -2194,6 +2361,8 @@ window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTi
 function renderAccount(v) {
   const u = S.data.user || {};
   v.innerHTML = `<div class="stack tight"><h1>${esc(u.name || "Minha conta")}</h1><p class="muted">Usuário <b>@${esc(u.username || "")}</b> · ${S.data.gabaritos.length} gabarito(s) · ${S.data.results.length} prova(s) corrigida(s)</p></div>
+    ${painelPlano()}
+    ${painelAdmin()}
     <div class="panel"><h3>Como seus dados são protegidos</h3>
       <ul class="tips small">
         <li>Gabaritos, notas e imagens dos cartões ficam <b>criptografados (AES-256)</b> com uma chave gerada a partir da sua senha, e só então são guardados ${cloud.db ? "na sua conta Claude (funciona depois de fechar o app e em outros aparelhos)" : sync.on ? "neste aparelho e no servidor de sincronização" : "neste aparelho"}.</li>
@@ -2203,10 +2372,10 @@ function renderAccount(v) {
         <li>As fotos são lidas no próprio celular. Só a imagem do cartão já criptografada é guardada.</li>
       </ul>
     </div>
-    ${syncEnabled() ? `<div class="panel"><div class="spread"><h3>Sincronização entre aparelhos</h3><span class="chip ${sync.on && !sync.err ? "ok" : "warn"}">${sync.on && !sync.err ? "ativa" : "pendente"}</span></div>
+    ${syncEnabled() ? `<div class="panel"><div class="spread"><h3>Sincronização entre aparelhos</h3><span class="chip ${sync.on && !sync.err ? "ok" : sync.gratis ? "accent" : "warn"}">${sync.on && !sync.err ? "ativa" : sync.gratis ? "plano Pro" : "pendente"}</span></div>
       <p class="small muted">Use o mesmo usuário e senha no celular, no computador ou no iPhone: gabaritos, notas e imagens dos cartões aparecem em todos. Tudo é enviado já criptografado com a sua senha; nem o servidor consegue ler.</p>
       <p class="small" id="sync-note">${esc(syncText())}</p>
-      <div><button class="btn" type="button" id="sx-sync" ${sync.on || sync.authPw ? "" : "disabled"}>${sync.on ? "Sincronizar agora" : "Tentar de novo"}</button></div></div>` : ""}
+      ${sync.gratis ? `<div><button class="btn" type="button" data-assinar>Conhecer o Pro</button></div>` : `<div><button class="btn" type="button" id="sx-sync" ${sync.on || sync.authPw ? "" : "disabled"}>${sync.on ? "Sincronizar agora" : "Tentar de novo"}</button></div>`}</div>` : ""}
     <div class="panel"><div class="spread"><h3>Chave de recuperação</h3><span class="chip ${S.data.rec ? "ok" : "warn"}">${S.data.rec ? "criada" : "não criada"}</span></div>
       <p class="small muted">${S.data.rec ? `Criada em ${fmtDate(S.data.rec.criada)}. Se você esquecer a senha, use-a em <i>Esqueci a senha</i> na tela de entrada.` : "Sem ela, quem esquece a senha perde os dados. Crie agora e guarde num lugar seguro."}</p>
       <div><button class="btn ${S.data.rec ? "" : "primary"}" type="button" id="sx-rec">${S.data.rec ? "Gerar nova chave" : "Criar chave de recuperação"}</button></div>
@@ -2250,6 +2419,23 @@ function renderAccount(v) {
     if (code) mostrarChave(code, () => render());
   };
   const sm = $("#sx-msg"); if (sm) sm.onclick = sugestaoModal;
+  const pa = $("#pl-ativar"); if (pa) pa.onclick = ativarModal;
+  const af = $("#ad-f");
+  if (af) {
+    carregarAdmin();
+    af.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const user = $("#ad-user").value.trim(), dias = +$("#ad-dias").value, obs = $("#ad-obs").value.trim();
+      if (!/^[a-zA-Z0-9._-]{3,30}$/.test(user)) return toast("Digite o usuário do professor, como ele usa para entrar no app.");
+      busy(true, "Liberando…");
+      try {
+        const ok = await api("/rest/v1/rpc/admin_conceder", { method: "POST", body: { p_email_conta: await syncEmail(user), p_rotulo: normUser(user), p_dias: dias, p_obs: obs || null } });
+        busy(false);
+        if (!ok) return toast(`Não encontrei @${user}. Confira a grafia e peça para o professor criar a conta no app primeiro.`);
+        toast(`Acesso Pro liberado para @${normUser(user)}${dias ? ` por ${dias} dias` : ""}.`); $("#ad-user").value = ""; $("#ad-obs").value = ""; carregarAdmin();
+      } catch (e) { busy(false); toast(e.code === "offline" ? "Sem internet agora." : explain(e)); }
+    };
+  }
   const sb = $("#sx-sync");
   if (sb) sb.onclick = async () => { sb.disabled = true; $("#sync-note").textContent = "Sincronizando…"; sync.dirty = true; await syncNow(); if (!sync.err && sync.on) toast("Tudo sincronizado"); render(); };
   $("#sx-pw").onsubmit = async (e) => {
@@ -2259,7 +2445,7 @@ function renderAccount(v) {
     if (n.length < 8) return toast("A nova senha precisa ter 8 caracteres ou mais.");
     if (n !== n2) return toast("As novas senhas não são iguais.");
     busy(true, "Trocando senha…");
-    if (sync.on) { // primeiro o servidor: se falhar, nada muda
+    if (sync.on || sync.gratis) { // primeiro o servidor: se falhar, nada muda
       try { const np = await authSecret(S.data.user.username, n); await api("/auth/v1/user", { method: "PUT", body: { password: np } }); sync.authPw = np; }
       catch (e) { busy(false); return toast(e.code === "offline" ? "Para trocar a senha é preciso estar com internet." : "Não consegui trocar a senha no servidor. Tente de novo."); }
     }
@@ -2309,6 +2495,7 @@ async function onBackupFile(file) {
    ============================================================ */
 document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => { if (S.review && S.review.resultId) S.review = null; S.edit = null; if (t.dataset.tab !== "corrigir") S.manual = null; go(t.dataset.tab); }));
 $("#btn-lock").onclick = () => logout();
+$("#view").addEventListener("click", (e) => { if (e.target.closest("[data-assinar]")) assinarModal(); });
 $("#file-cam").onchange = (e) => { onPhoto(e.target.files[0]); e.target.value = ""; };
 $("#file-gal").onchange = (e) => { onPhoto(e.target.files[0]); e.target.value = ""; };
 $("#file-backup").onchange = (e) => { onBackupFile(e.target.files[0]); e.target.value = ""; };

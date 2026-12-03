@@ -28,12 +28,14 @@ O mesmo `index.html` roda em três lugares, e o código detecta onde está:
 - **PWA** (navegador / tela inicial): sem `window.claude`. Dados em `localStorage` + IndexedDB; `navigator.storage.persist()`.
 - **APK Android**: existe `window.AndroidBridge` (salvar arquivos em Downloads). Carregado de `https://appassets.androidplatform.net/` para ter contexto seguro (Web Crypto exige).
 
+**Planos (desde a 1.6):** grátis com limite (1 gabarito, 30 correções/mês, só no aparelho) e Pro (assinatura na Kiwify, cortesia ou administrador), decididos pelo servidor; detalhes e configuração em `references/assinaturas.md`.
+
 **Sincronização entre aparelhos** (PWA e APK, fora do Claude): ligada quando `SUPA.url` e `SUPA.key` estão preenchidos em `index.html`. Usa o Supabase do professor só como depósito de dados já cifrados; detalhes em `references/sincronizacao.md`.
 
 ## Fluxo de trabalho para qualquer mudança
 
 1. Edite `index.html`.
-2. Rode os testes: `node .claude/skills/corretor-provas/scripts/testar_app.js` (precisa de Playwright; o Chromium já vem no ambiente). Todos devem dar OK. Se mexeu na leitura óptica, rode antes e depois para comparar. Se mexeu em salvar, login, contas ou sincronização, rode também `python3 tools/build_pwa.py && node .claude/skills/corretor-provas/scripts/testar_sincronizacao.js` (dois aparelhos + servidor simulado).
+2. Rode os testes: `node .claude/skills/corretor-provas/scripts/testar_app.js` (precisa de Playwright; o Chromium já vem no ambiente). Todos devem dar OK. Se mexeu na leitura óptica, rode antes e depois para comparar. Se mexeu em planos, limites, assinatura ou administração, rode `node .claude/skills/corretor-provas/scripts/testar_assinaturas.js`. Se mexeu em salvar, login, contas ou sincronização, rode também `python3 tools/build_pwa.py && node .claude/skills/corretor-provas/scripts/testar_sincronizacao.js` (dois aparelhos + servidor simulado).
 3. Regenere a versão instalável: `python3 tools/build_pwa.py`.
 4. Publique onde o usuário usa (veja `references/publicar.md`): Artifact no Claude, GitHub Pages (`docs/`) e/ou APK (aumente `versionCode`/`versionName` em `android/app/build.gradle`).
 5. Faça commit. Nunca envie `android/keystore/`.
@@ -59,6 +61,7 @@ Estas regras existem porque cartões já impressos e dados já salvos dependem d
 - **Toda alteração de dados passa por `stamp(item)` e toda exclusão por `tomb(id)`**, seguidas de `persist()`. Sem isso a sincronização não sabe qual versão é a mais nova e itens apagados "ressuscitam" vindos do outro aparelho.
 - **O servidor só recebe dado cifrado.** A senha do Supabase é `authSecret(usuário, senha)` (PBKDF2 com outro sal), nunca a senha real nem a chave do cofre.
 - **Chave de recuperação** (20 caracteres, nunca sai do aparelho): o servidor guarda só `sha256(verificador)` na tabela `recuperacao`; a função SQL `recuperar_conta` confere e troca a senha de acesso ao Supabase. Ninguém, nem o suporte, recupera uma conta sem senha e sem chave: não prometa isso ao professor.
+- **Plano é decidido no servidor** (`meu_plano`, `tem_pro` e as políticas de `cofres`/`imagens`); o app só espelha. Nunca tire os limites só no app, nem bloqueie a leitura/exportação dos dados de quem deixou de pagar. Se `meu_plano` não existir no servidor, o app deve continuar liberado (`semPlanosNoServidor`).
 - **A senha nunca é gravada.** Tudo (gabaritos, notas, imagens) é cifrado com AES-GCM e chave PBKDF2 da senha. Não adicione "lembrar senha" que guarde a chave.
 - **Gabaritos com provas corrigidas não mudam o número de questões/alternativas** (o editor bloqueia). Mudar as respostas recalcula as notas salvas: isso é desejado.
 
@@ -89,4 +92,5 @@ Estas regras existem porque cartões já impressos e dados já salvos dependem d
 - `references/leitura-optica.md`: especificação do cartão e do algoritmo de leitura (leia antes de mexer em OMR ou no desenho do cartão).
 - `references/publicar.md`: como publicar no Claude (Artifact), GitHub Pages, APK e como o professor instala no Android e no iPhone.
 - `references/estado-atual.md`: versões publicadas, pendências e histórico do que o professor pediu.
+- `references/assinaturas.md`: plano grátis/Pro, Kiwify (receptor de avisos), administração e cortesias.
 - `references/sincronizacao.md`: como funciona a sincronização (Supabase), configuração e problemas comuns.

@@ -1,0 +1,20 @@
+# Planos e assinatura pela Kiwify (desde a 1.6)
+
+## Regras do produto (decididas pelo professor em 03/12/2026)
+- **Grátis:** 1 gabarito por vez (exemplos não contam) e 30 correções por mês (renova no dia 1º); dados só no aparelho (sem sincronizar).
+- **Pro:** ilimitado + sincronização + backup na nuvem. Vem de: assinatura na **Kiwify**, **cortesia** dada pelo administrador, ou ser **administrador** (conta `flavio.moura`).
+- **Atraso:** o Pro continua por **5 dias** depois que a Kiwify avisa o atraso. Cancelada: vale até o fim do período pago. Reembolso/chargeback: corta na hora.
+- Ao perder o Pro **nada é apagado**: os dados continuam no aparelho, a cópia do servidor continua legível (só não aceita gravações novas) e tudo volta ao renovar.
+- Sem internet, o Pro guardado no aparelho vale até 7 dias (`PLANO_OFFLINE_DIAS`).
+
+## Peças
+- **SQL** (`supabase/configurar.sql`, bloco 1.6): tabelas `admins`, `assinaturas` (id da assinatura Kiwify, e-mail, status ativa/atrasada/cancelada/reembolsada, valido_ate, atrasada_desde, pedidos[], user_id), `cortesias`, `kiwify_eventos` (avisos sem CPF/telefone/endereço/cartão). Funções: `tem_pro(uid)`, `meu_plano()`, `ativar_assinatura(email, pedido)`, `admin_conceder(email_interno, rotulo, dias, obs)`, `admin_revogar(user_id)`, `admin_painel()`. **Políticas de `cofres` e `imagens`: ler/apagar o seu sempre; gravar só com `tem_pro`.** O administrador é inserido pelo e-mail interno de `flavio.moura` (`u68f03617128105de69df0e69@corretor-provas.app`).
+- **Receptor da Kiwify** (`supabase/functions/kiwify/index.ts`, JavaScript puro para testar no Node): confere `?token=` (ou `signature` = HMAC-SHA1 do corpo com o token), lê o aviso aceitando nomes alternativos de campos (`interpretar`), filtra por `KIWIFY_PRODUTOS`, grava em `assinaturas` com a chave de serviço e registra em `kiwify_eventos`. Reembolso que chega só com o número do pedido acha a assinatura pelo pedido. **Os nomes exatos dos campos da Kiwify não foram confirmados na documentação** (docs.kiwify.com.br bloqueado no ambiente): depois do primeiro aviso real, confira `kiwify_eventos` (ou o painel de administração → "Últimos avisos") e ajuste `interpretar` se algo vier como "só registrado".
+- **App** (`index.html`, bloco "Planos"): `ehPro()`, `atualizarPlano()` (chama `meu_plano`; se a função não existe → `semPlanosNoServidor` e tudo segue liberado, como antes da 1.6), limites em "Novo gabarito", "Fotografar", "Escolher foto" e ao salvar correção; `assinarModal`, `ativarModal` (e-mail + pedido), `painelPlano`, `avisoPlano` (atraso/terminou), `painelAdmin`/`carregarAdmin` (cortesias pelo usuário do professor, lista de assinaturas, últimos avisos). `sync.gratis` = conta no servidor mas sem sincronizar. Links de compra em `KIWIFY_LINKS` (vazios = "As assinaturas abrem em breve").
+- **Testes:** `scripts/testar_assinaturas.js` (30 casos: antes do SQL, grátis e limites, token errado, compra, ativação, atraso e corte, renovação, reembolso, cancelamento, outro produto, administração, 7 dias offline). O Supabase simulado está em `scripts/mock_supabase.js` (compartilhado com `testar_sincronizacao.js`) e roda o receptor de verdade.
+
+## Configuração (o professor faz, com orientação)
+1. Rodar de novo o `configurar.sql` no SQL Editor. **A partir daí, contas sem Pro param de sincronizar**: libere cortesia para os testadores no painel de administração.
+2. Supabase → Edge Functions → criar `kiwify` colando `supabase/functions/kiwify/index.ts`; desligar "Verify JWT"; segredos `KIWIFY_TOKEN` (texto aleatório longo) e `KIWIFY_PRODUTOS` (id do produto de assinatura).
+3. Kiwify → criar o produto de assinatura (pode ser pelo conector da Kiwify, **sempre com o preço confirmado pelo professor**) → Apps/Webhooks: URL `https://imkikvxszvxucdowyvyl.supabase.co/functions/v1/kiwify?token=<KIWIFY_TOKEN>`, produto do Corretor, eventos de compra aprovada, renovada, atrasada, cancelada, reembolso e chargeback.
+4. Colocar os links de checkout em `KIWIFY_LINKS`, publicar e fazer uma compra de teste (ou usar o teste de webhook da Kiwify) e conferir em "Últimos avisos".

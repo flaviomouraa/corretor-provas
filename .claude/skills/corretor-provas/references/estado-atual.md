@@ -14,6 +14,8 @@ Atualize este arquivo ao terminar cada mudança (versão, data, o que mudou, pen
 
 ## Pendências
 
+- **Assinaturas (1.6, pedido de 03/12/2026):** código pronto e testado com Kiwify e Supabase simulados (30 testes). Falta: (1) professor rodar o `configurar.sql` de novo; (2) criar a função `kiwify` no Supabase e o segredo `KIWIFY_TOKEN`; (3) definir o **preço** e criar o produto de assinatura na Kiwify (não criado; o professor ainda não confirmou valores — sugerido mensal R$ 19,90 e anual R$ 179,90); (4) configurar o webhook na Kiwify; (5) preencher `KIWIFY_LINKS` e publicar; (6) primeira compra/aviso de teste para confirmar os nomes dos campos do aviso. Depois do passo 1, liberar cortesia para os testadores (eles perdem a sincronização até isso).
+
 - **Rodar de novo o `supabase/configurar.sql`** (1.5 acrescentou `recuperacao`, `recuperar_conta` e `sugestoes`). Sem isso: "Fale conosco" falha e a recuperação só funciona no próprio aparelho.
 - ~~Chave de assinatura permanente~~: **feita** em 29/10/2026 (APK 1.5.2, `apk-11`). A 1.5.2 foi a última instalação que exigiu desinstalar; daqui em diante, atualizações instalam por cima.
 - **Textos legais**: completar identificação do responsável (nome/CNPJ/e-mail) e revisar com advogado antes do lançamento amplo.
@@ -37,6 +39,7 @@ Atualize este arquivo ao terminar cada mudança (versão, data, o que mudou, pen
 11. 1.3: o app "dava zoom" em alguns momentos no celular → zoom desligado; opção de **mudar a cor do app** (6 cores + automático/claro/escuro, na aba Conta).
 12. 1.3.1: **letras clarinhas dentro das bolinhas** do cartão-resposta, para facilitar a marcação dos alunos.
 13. 1.4: **formato do cartão à escolha** no cadastro do gabarito (Colunas, Uma coluna, Horizontal, Blocos de 5), com prévia.
+16. Vender **por assinatura na Kiwify** com controle de quem pagou e corte automático: grátis com limite + Pro, 5 dias de tolerância no atraso, e poder **liberar acesso gratuito** a quem quiser (painel de administração) → 1.6.
 15. Quer tornar o app **comercial**: pediu a "etapa 1" (pronto para outros professores testarem) → 1.5.
 14. "Gostei bastante do resultado" (29/10/2026, sobre a 1.4): aprovou os 4 formatos, as cores e as letras nas bolinhas. Mantenha esse padrão de entrega (veja "Como entregar uma versão" no SKILL.md).
 

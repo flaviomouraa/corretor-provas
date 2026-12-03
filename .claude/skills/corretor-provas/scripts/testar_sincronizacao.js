@@ -19,60 +19,11 @@ const { chromium } = require("playwright");
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "../../../.."));
 const DOCS = path.join(ROOT, "docs");
 
-/* ---------- servidor que imita o Supabase ---------- */
-const users = new Map(), tokens = new Map(), tables = { cofres: [], imagens: [], recuperacao: [], sugestoes: [] };
-let tablesReady = true; // false = o professor ainda não rodou o configurar.sql
-const keyOf = { cofres: (r) => r.user_id, imagens: (r) => r.user_id + "|" + r.id, recuperacao: (r) => r.user_id, sugestoes: () => Math.random() };
-function supaMock(req, res) {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,PATCH,OPTIONS" };
-  const send = (code, body) => { res.writeHead(code, { ...cors, "content-type": "application/json" }); res.end(body === undefined ? "" : JSON.stringify(body)); };
-  if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
-  if (req.headers.apikey !== "chave-publica-teste") return send(401, { message: "Invalid API key" });
-  let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
-    const body = raw ? JSON.parse(raw) : null, u = new URL(req.url, "http://x");
-    const uid = tokens.get((req.headers.authorization || "").replace("Bearer ", ""));
-    const session = (id) => { const t = crypto.randomBytes(16).toString("hex"); tokens.set(t, id); return { access_token: t, expires_in: 3600, user: { id } }; };
-    if (u.pathname === "/auth/v1/signup") {
-      if (users.has(body.email)) return send(422, { code: 422, error_code: "user_already_exists", msg: "User already registered" });
-      const id = crypto.randomUUID(); users.set(body.email, { id, password: body.password }); return send(200, session(id));
-    }
-    if (u.pathname === "/auth/v1/token") {
-      const x = users.get(body.email);
-      if (!x || x.password !== body.password) return send(400, { error_code: "invalid_credentials", msg: "Invalid login credentials" });
-      return send(200, session(x.id));
-    }
-    if (u.pathname === "/auth/v1/user" && req.method === "PUT") {
-      if (!uid) return send(401, { msg: "not logged in" });
-      for (const x of users.values()) if (x.id === uid) x.password = body.password;
-      return send(200, { id: uid });
-    }
-    if (u.pathname === "/rest/v1/rpc/recuperar_conta") { // mesma lógica da função SQL
-      if (!tablesReady) return send(404, { code: "PGRST202", message: "Could not find the function" });
-      const x = users.get(String(body.p_email).toLowerCase()), h = crypto.createHash("sha256").update(body.p_verificador).digest("hex");
-      if (!x || String(body.p_nova_senha).length < 20 || !tables.recuperacao.some((r) => r.user_id === x.id && r.verificador === h)) return send(200, false);
-      x.password = body.p_nova_senha; return send(200, true);
-    }
-    const m = u.pathname.match(/^\/rest\/v1\/(cofres|imagens|recuperacao|sugestoes)$/);
-    if (m && m[1] === "sugestoes" && req.method === "POST") { // qualquer um pode enviar, ninguém lê pela API
-      if (!tablesReady) return send(404, { code: "PGRST205", message: "Could not find the table 'public.sugestoes' in the schema cache" });
-      tables.sugestoes.push({ ...body, user_id: uid || null }); return send(201);
-    }
-    if (!m) return send(404, { message: "not found" });
-    if (!uid) return send(401, { message: "JWT required" });
-    if (!tablesReady) return send(404, { code: "PGRST205", message: `Could not find the table 'public.${m[1]}' in the schema cache` });
-    const tbl = m[1], filters = [...u.searchParams].filter(([k]) => k !== "select").map(([k, v]) => [k, v.replace(/^eq\./, "")]);
-    const mine = (r) => r.user_id === uid && filters.every(([k, v]) => String(r[k]) === v); // regra de acesso por linha
-    if (req.method === "GET") return send(200, tables[tbl].filter(mine));
-    if (req.method === "DELETE") { tables[tbl] = tables[tbl].filter((r) => !mine(r)); return send(204); }
-    if (req.method === "POST") {
-      if (body.user_id !== uid) return send(403, { message: "row-level security" });
-      const k = keyOf[tbl](body), i = tables[tbl].findIndex((r) => keyOf[tbl](r) === k);
-      if (i >= 0) tables[tbl][i] = body; else tables[tbl].push(body);
-      return send(201);
-    }
-    send(405, {});
-  });
-}
+/* ---------- servidor que imita o Supabase (compartilhado com testar_assinaturas.js) ---------- */
+const { criarMock, ouvir } = require("./mock_supabase");
+const M = criarMock(ROOT);
+const { users, tables } = M;
+
 function staticServer(dir) {
   const types = { ".html": "text/html", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png" };
   return http.createServer((req, res) => {
@@ -98,7 +49,7 @@ const failures = [];
 const check = (ok, msg) => { console.log(`${ok ? "OK  " : "FALHOU"}  ${msg}`); if (!ok) failures.push(msg); };
 
 (async () => {
-  const api = `http://127.0.0.1:${await listen(http.createServer(supaMock))}`;
+  await ouvir(M); const api = M.base;
   const site = `http://127.0.0.1:${await listen(staticServer(DOCS))}/`;
   const browser = await chromium.launch();
   const errs = [];
@@ -195,7 +146,7 @@ const check = (ok, msg) => { console.log(`${ok ? "OK  " : "FALHOU"}  ${msg}`); i
   check(tables.cofres.length === before + 1 && (await state(C.p)).on, "conta que só existia no aparelho passa a sincronizar");
 
   // 10. servidor sem as tabelas (configurar.sql não rodado): a conta é criada no aparelho e sincroniza depois
-  tablesReady = false;
+  M.tablesReady = false;
   const D = await device("pc-do-flavio");
   await D.p.click("#m-new"); await D.p.fill("#nw-name", "Flávio"); await D.p.fill("#nw-user", "flavio.moura"); await D.p.fill("#nw-pw", "senha9876"); await D.p.fill("#nw-pw2", "senha9876");
   await criarConta(D.p);
@@ -206,7 +157,7 @@ const check = (ok, msg) => { console.log(`${ok ? "OK  " : "FALHOU"}  ${msg}`); i
   await E.p.click("#m-new"); await E.p.fill("#nw-name", "Flávio"); await E.p.fill("#nw-user", "flavio.moura"); await E.p.fill("#nw-pw", "senha9876"); await E.p.fill("#nw-pw2", "senha9876");
   await criarConta(E.p);
   check(true, "criar de novo a conta que ficou pela metade não dá erro");
-  tablesReady = true;
+  M.tablesReady = true;
   const before10 = tables.cofres.length;
   await D.p.click("#sx-sync"); await D.p.waitForFunction(() => sync.on, null, { timeout: 30000 });
   check(tables.cofres.length === before10 + 1, "depois de criar as tabelas, o aparelho sincroniza sozinho");
